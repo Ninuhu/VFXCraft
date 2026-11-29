@@ -1,0 +1,128 @@
+{
+  "format": "VFXCraftEffect3D",
+  "version": 1,
+  "name": "画像素材付き",
+  "productionFps": 60,
+  "durationUs": 4000000,
+  "loop": true,
+  "coordinates": {
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "lengthUnit": "world-unit",
+    "timeUnit": "microsecond",
+    "angleUnit": "degree",
+    "quaternion": "xyzw",
+    "vectors": "column",
+    "transform": "parent*T*R*S",
+    "colorSpace": "linear-srgb",
+    "alpha": "straight"
+  },
+  "requiredFeatures": [
+    "point-emitter",
+    "continuous-burst",
+    "analytic-motion",
+    "birth-parameter-sampling",
+    "linear-step-slerp",
+    "hierarchy-trs-tint",
+    "camera-world-y-billboard",
+    "global-center-depth-sort",
+    "normal-additive-multiply",
+    "gradient-lifetime-radial",
+    "selective-bloom"
+  ],
+  "layers": [
+    {
+      "id": "e8016c56-9f05-46bf-bb06-32656a79f876",
+      "name": "新しい粒子",
+      "parent": null,
+      "order": 0,
+      "visible": true,
+      "emissionStartUs": 0,
+      "emissionEndUs": null,
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tint": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "emitter": "9f4878ac-494c-4b9b-ad27-4f9e0f4411d6"
+    }
+  ],
+  "emitters": [
+    {
+      "id": "9f4878ac-494c-4b9b-ad27-4f9e0f4411d6",
+      "material": "fefb429e-bf69-461f-a995-434231e58f4a",
+      "emission": {
+        "kind": "continuous",
+        "ratePerSecond": 30
+      },
+      "lifetimeUs": 2000000,
+      "particle": {
+        "speed": 1.5,
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "acceleration": [
+          0,
+          -0.5,
+          0
+        ],
+        "space": "local",
+        "seed": 1,
+        "shape": "point",
+        "billboard": "camera"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "fefb429e-bf69-461f-a995-434231e58f4a",
+      "baseColor": [
+        1,
+        1,
+        1
+      ],
+      "blend": "alpha",
+      "texture": "4134d8d6-8000-4000-8000-000000000001",
+      "appearance": null,
+      "legacyGradient": [],
+      "legacyBloom": false
+    }
+  ],
+  "animations": [],
+  "bloom": {
+    "radius": 8,
+    "threshold": 0.5
+  },
+  "assets": [
+    {
+      "id": "4134d8d6-8000-4000-8000-000000000001",
+      "name": "original-test.png",
+      "mediaType": "image/png",
+      "width": 1,
+      "height": 1,
+      "path": "assets/4134d8d6-8000-4000-8000-000000000001.png"
+    }
+  ]
+}

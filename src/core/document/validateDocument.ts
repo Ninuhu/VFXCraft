@@ -5,6 +5,7 @@ import {
     type TrackProperty, type TrackValue, type Vec2, type Vec3,
 } from "./model.ts";
 import { normalizeQuaternion } from "./rotation.ts";
+import { validateExportSettings } from "../export/exportSettings.ts";
 import { isNonNegativeSafeInteger, isProductionFps } from "./time.ts";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i; // UUIDの版とvariant
@@ -57,7 +58,7 @@ function readParticle2D(value: unknown, path: string): Particle2D {
     };
 }
 const PROJECT_FIELDS = ["schemaVersion", "mode", "id", "name", "durationUs", "productionFps", "layers",
-    "emitters", "materials", "tracks", "assets", "allowOutsideKeys", "presets"]; // 両モードに共通する項目
+    "emitters", "materials", "tracks", "assets", "allowOutsideKeys", "presets", "exportSettings"]; // 両モードに共通する項目
 
 type EntityKind = "project" | "layer" | "emitter" | "material" | "asset";
 
@@ -427,6 +428,7 @@ export function validateProject(value: unknown, path = "project"): Project {
     const input = record(value, path, [...PROJECT_FIELDS, "drawing", "canvasWidth", "canvasHeight", "pixelScale", "preview"]); // 文書候補
     const version = integer(input.schemaVersion, path + ".schemaVersion", 1);
     if (version > DOCUMENT_SCHEMA_VERSION) fail(`${path}.schemaVersion`, "未対応のスキーマ版です。");
+    if (version < 8 && Object.hasOwn(input,"exportSettings")) fail(path + ".exportSettings","旧版に出力設定は指定できません。");
     const mode = choice(input.mode, `${path}.mode`, ["2d", "3d"]); // 文書の編集モード
     if (!isProductionFps(input.productionFps)) fail(`${path}.productionFps`, "制作FPSが不正です。");
     const durationUs = integer(input.durationUs, `${path}.durationUs`, 1); // 制作尺（µs）
@@ -435,6 +437,7 @@ export function validateProject(value: unknown, path = "project"): Project {
         fail(path + ".allowOutsideKeys", "制作尺外の保持指定が不正です。");
     }
     const common = {
+        ...(Object.hasOwn(input,"exportSettings") ? { exportSettings: validateExportSettings(input.exportSettings) } : {}),
         ...(Object.hasOwn(input, "preview") ? { preview: readProjectPreview(input.preview, path + ".preview") } : {}),
         ...(allowOutsideKeys ? { allowOutsideKeys: true as const } : {}),
         schemaVersion: DOCUMENT_SCHEMA_VERSION, mode, durationUs, productionFps: input.productionFps,
@@ -452,6 +455,9 @@ export function validateProject(value: unknown, path = "project"): Project {
         tracks: list(input.tracks, `${path}.tracks`, (item, location) => readTrack(item, location, mode, version < 5)),
         assets: list(input.assets, `${path}.assets`, readAsset),
     } as const; // 指定モードで読み込んだ共通項目
+    if (common.exportSettings && (mode === "3d") !== ["json","package"].includes(common.exportSettings.format)) {
+        fail(path + ".exportSettings.format","プロジェクトモードに対応しない出力形式です。");
+    }
     if (mode === "3d" && ["drawing", "canvasWidth", "canvasHeight", "pixelScale"].some((field) => Object.hasOwn(input, field))) {
         fail(path, "3D文書に2D描画設定は指定できません。");
     }

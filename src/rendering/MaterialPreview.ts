@@ -14,6 +14,7 @@ const VERTICES_PER_PARTICLE = 6;
 const MAX_REVIEW_DIMENSION = 2048; // 検証画面でのGPUターゲットの上限
 
 export type MaterialFrameOptions = { background?: BackgroundSettings; light: boolean;
+    output?: { width: number; height: number; bloom: boolean }; // 出力だけが明示寸法と正確品質を指定する
     hideBackgroundGrid?: boolean;
     images: ReadonlyMap<string, ImageBitmap> };
 export type MaterialFrameStats = { count: number; calls: number; simulationMs: number; sortMs: number; prepareMs: number;
@@ -110,9 +111,10 @@ export class MaterialPreview {
     public draw(project: Project, timeUs: number, options: MaterialFrameOptions): MaterialFrameStats {
         const start = performance.now(); // 評価開始
         const preview = project.preview ?? DEFAULT_PREVIEW; // プロジェクト設定の既定値
-        const width = project.mode === "2d" ? project.canvasWidth : 640;
-        const height = project.mode === "2d" ? project.canvasHeight : 360;
-        if (Math.max(width, height) > MAX_REVIEW_DIMENSION) throw new RangeError("T07検証画面の表示上限は2048pxです。");
+        const width = options.output?.width ?? (project.mode === "2d" ? project.canvasWidth : 640);
+        const height = options.output?.height ?? (project.mode === "2d" ? project.canvasHeight : 360);
+        const maximum = options.output ? this.maxOutputDimension : MAX_REVIEW_DIMENSION;
+        if (![width,height].every((n) => Number.isSafeInteger(n) && n > 0 && n <= maximum)) throw new RangeError(`描画寸法が環境上限${maximum}pxを超えます。`);
         const scale = project.mode === "2d" && project.drawing === "pixel" ? project.pixelScale : 1;
         const bodyWidth = Math.ceil(width / scale), bodyHeight = Math.ceil(height / scale); // 整数拡大前の本体解像度
         const target = this._output.canvas; // 表示用Canvas
@@ -122,9 +124,14 @@ export class MaterialPreview {
         const perspective = project.mode === "3d"; // 3Dは既存カメラを使用する
         if (perspective) {
             if (this.view.camera.aspect !== width / height) this.view.resize(width, height);
-        } else if (this._screenCamera.right !== bodyWidth * scale || this._screenCamera.bottom !== bodyHeight * scale) {
-            this._screenCamera.right = bodyWidth * scale;
-            this._screenCamera.bottom = bodyHeight * scale;
+        } else {
+            const originalWidth = project.mode === "2d" ? project.canvasWidth : 640, originalHeight = project.mode === "2d" ? project.canvasHeight : 360;
+            const viewWidth = options.output ? Math.max(originalWidth,originalHeight*width/height) : bodyWidth*scale;
+            const viewHeight = options.output ? Math.max(originalHeight,originalWidth*height/width) : bodyHeight*scale;
+            this._screenCamera.left = options.output ? (originalWidth-viewWidth)/2 : 0;
+            this._screenCamera.top = options.output ? (originalHeight-viewHeight)/2 : 0;
+            this._screenCamera.right = this._screenCamera.left + viewWidth;
+            this._screenCamera.bottom = this._screenCamera.top + viewHeight;
             this._screenCamera.updateProjectionMatrix();
         }
         const camera = perspective ? this.view.camera : this._screenCamera;
@@ -147,7 +154,7 @@ export class MaterialPreview {
             if (strength > 0) emitting.add(sample.materialId.toLowerCase());
         });
         this.buildGroups(ordered, indices);
-        const resolvedBackground = options.background ? resolveBackground(options.background, preview.background) : undefined;
+        const resolvedBackground = options.background ? options.output ? options.background : resolveBackground(options.background, preview.background) : undefined;
         const background = resolvedBackground && options.hideBackgroundGrid ? { ...resolvedBackground, grid: false } : resolvedBackground;
         this._scene.background = background ? this._backgroundTexture : null;
         if (background) {
@@ -166,7 +173,7 @@ export class MaterialPreview {
         this._output.imageSmoothingEnabled = false;
         this._output.drawImage(surface, 0, 0, bodyWidth * scale, bodyHeight * scale);
         const drawn = performance.now(); // WebGLの描画指示と本体Canvasへのコピー完了
-        if (emitting.size > 0 && preview.bloom.threshold < 1) {
+        if (options.output?.bloom !== false && emitting.size > 0 && preview.bloom.threshold < 1) {
             for (const entry of entries) {
                 entry.surface.emission.uniforms.threshold!.value = preview.bloom.threshold;
                 entry.surface.emission.visible = emitting.has(entry.material.id.toLowerCase());
@@ -191,6 +198,13 @@ export class MaterialPreview {
     ////////////////////
     // 検証終了時にWebGLエラーを確認する
     public get glError(): number { return this._gl.getContext().getError(); }
+
+    ////////////////////
+    // 製品上限とGPUテクスチャ・Renderbuffer上限の小さい値を返す。メモリ保証とは区別する。
+    public get maxOutputDimension(): number {
+        const gl = this._gl.getContext();
+        return Math.min(8192,gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number);
+    }
 
     ////////////////////
     // マウントが所有するGPU資源を解放する

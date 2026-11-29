@@ -4,12 +4,14 @@ import { DocumentValidationError, validateProject } from "../document/validateDo
 import { shareValidatedProject } from "./snapshot.ts";
 import { editHierarchy, reparentLayer, removeHierarchy, type HierarchyCommand } from "./hierarchyCommands.ts";
 import { protectEditing } from "./protectEditing.ts";
+import type { ExportSettings } from "../export/exportSettings.ts";
 
 type LayerPatch = Partial<Pick<Layer, "name" | "order" | "isVisible" | "isLocked" | "startUs" | "emissionEndUs">>
     & { readonly values?: Partial<LayerValues<Mode>> };
 type TrackTarget = Pick<Track, "layerId" | "property">;
 
 export type EditCommand =
+    | { readonly kind: "project.export"; readonly settings: ExportSettings }
     | ApplyPreset
     | { readonly kind: "preset.store"; readonly preset: Preset }
     | { readonly kind: "preset.remove"; readonly presetId: string }
@@ -115,6 +117,7 @@ function changeDuration(project: Project, command: Extract<EditCommand, { kind: 
 // 元の文書を変更せずに編集候補を組み立てる
 function createCandidate(project: Project, command: EditCommand): unknown {
     switch (command.kind) {
+        case "project.export": return { ...project,exportSettings: command.settings };
         case "preset.apply": return applyPreset(project, command);
         case "preset.store": return { ...project, presets: [...(project.presets ?? []).filter((preset) => !sameId(preset.id, command.preset.id)), command.preset] };
         case "preset.remove": {
