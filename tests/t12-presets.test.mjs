@@ -150,3 +150,7 @@ test("T12 専用プリセットファイルは全素材を持ち、破損/未知
     await future.add("template.vcr",new BlobReader(new Blob(["unused"])));
     const futureFile = await future.close(); await assert.rejects(() => readPreset(futureFile,verify),/未対応/);
 });
+test("T12 読込上限を超えるプリセットメタデータを保存前にも拒否",async()=>{
+    const oversized={...presets[0],name:"x".repeat(REVIEW_VCR_LIMITS.jsonBytes)};
+    await assert.rejects(()=>writePreset({preset:oversized,images:new Map()},verify),/上限/);
+});

@@ -11,9 +11,11 @@ export const PRESET_FORMAT_VERSION = 1; // 編集文書の論理版と独立し�
 export async function writePreset(bundle: PresetBundle, verify: VerifyImage): Promise<Blob> {
     const preset = validatePreset(bundle.preset), { template, ...metadata } = preset; // 呼出元のデータを変更しない
     const file = await writeVcr({ project: template, images: bundle.images }, REVIEW_VCR_LIMITS, verify, "0.0.0");
+    const manifest = new Blob([JSON.stringify({ format: "VFXCraftPreset",version: PRESET_FORMAT_VERSION,preset: metadata })]); // 読込側と同じ外側容量契約
+    if (manifest.size > REVIEW_VCR_LIMITS.jsonBytes || manifest.size + file.size > REVIEW_VCR_LIMITS.totalBytes) throw new RangeError("プリセットのJSONまたは展開容量が上限を超えています。");
     const writer = new ZipWriter(new BlobWriter("application/zip"), { level: 0, useWebWorkers: false });
     try {
-        await writer.add("manifest.json", new BlobReader(new Blob([JSON.stringify({ format: "VFXCraftPreset", version: PRESET_FORMAT_VERSION, preset: metadata })])));
+        await writer.add("manifest.json", new BlobReader(manifest));
         await writer.add("template.vcr", new BlobReader(file));
     } catch (error) { await writer.close(); throw error; }
     const archive = await writer.close(); // 未完成ファイルは公開しない
