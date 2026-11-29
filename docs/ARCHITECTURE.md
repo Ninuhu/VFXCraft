@@ -181,3 +181,7 @@ T07検証では、共通の材質評価とGPUシェーダーへ2D正射影と3D�
 ## T11 保存・復元の信頼性
 
 既存ProjectFileFlowとwriteVcr/readVcrを維持し、AutosaveControllerが確定revisionに基づく2秒デバウンスと直列書込を担う。recovery.tsはIndexedDB版2で旧snapshotsを保持し、タブ・世代別のgenerationsへ完成アーカイブを追加する。通常保存・自動保存・復元で文書検証を重複しない。ブラウザ内候補は明示保存位置と独立し、復元は未保存で開始する。接続・タイマーの所有と解放、保持・容量制約は[ADR-014](architecture/ADR-014.md)、実測は[T11検証記録](T11_VALIDATION.md)。
+
+## T12 Libraryと素材
+
+カタログ/検索・独立テンプレートの切出し/適用はcore/presets、厳格な交換コンテナはpresetArchive、共通DBと素材ID解決はapp/presets/presetLibraryへ分離する。画像ハッシュは画像取込・編集から独立した弱参照キャッシュ、基本編集は所有者が閉じる一時Canvas/Bitmap。正式UIはLibraryと素材画面を遅延ロードし、一つの静止画レンダラーと選択一件の動的レンダラーを使う。論理版7のproject.presetsと共通Libraryを分離し、T11のDB版2・復元候補は変更しない。[ADR-015](architecture/ADR-015.md)

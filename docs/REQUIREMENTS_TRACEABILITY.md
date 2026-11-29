@@ -138,3 +138,14 @@ Web起動（AT-01）、粒子発生・描画・カメラ（AT-02〜04）、保�
 | REQ-Q14-03、AT-12の共通設定部分 | 既存localStorage設定を維持 | T10配置/キー回帰、.vcrにUI操作状態を追加しない | 日英・両テーマの完成はT14 |
 
 保持・容量・接続の方式はADR-004/ADR-014。未検証事項は検証記録に明記し、全MVP-B完了とは扱わない。
+
+## T12 REQ-Q09-01〜03・Q01〜12
+
+| 質問ID | 実装 | 自動検証 |
+|---|---|---|
+| Q01〜03 | standardCatalog、PresetPreview、PresetsScreen | 全100件の構造/評価/一意性、検索/サムネイル/お気に入り/独立再生 |
+| Q04〜05 | presetEditing.applyPreset、preset.applyコマンド | ID・モード・ロック・置換・キャンセル・Undo/Redo |
+| Q06〜08 | capturePreset、presetLibrary、presetArchive、論理版7 | 切出し・両保存先・コピー・ファイル交換・旧版互換 |
+| Q09〜12 | projectImages、imageHash、assetManagement、AssetsScreen | 複数/D&D/貼付け、重複、参照削除、派生編集、Alpha、元画像保持 |
+
+正式要件REQ-Q09-01は最新指示で2D/3D各50件以上へ拡張。結果・制約・未実施はT12_VALIDATION.md。T13出力はT12の検証完了後に別工程で記録する。

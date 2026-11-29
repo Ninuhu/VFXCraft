@@ -1,3 +1,4 @@
+import { DOCUMENT_SCHEMA_VERSION } from "../src/core/document/model.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createProject } from "../src/core/document/createProject.ts";
@@ -148,7 +149,7 @@ const invalidCases = [
     ["制作尺外のキー", (project) => { project.tracks[0].keys[1].offsetUs = 900_001; }, "project.tracks[0].keys[1].offsetUs"],
     ["同時刻キー", (project) => { project.tracks[0].keys[1].offsetUs = 100_000; }, "project.tracks[0].keys[1].offsetUs"],
     ["重複Track", (project) => { project.tracks.push(project.tracks[0]); }, "project.tracks[5]"],
-    ["未対応スキーマ版", (project) => { project.schemaVersion = 7; }, "project.schemaVersion"],
+    ["未対応スキーマ版", (project) => { project.schemaVersion = DOCUMENT_SCHEMA_VERSION + 1; }, "project.schemaVersion"],
 ]; // 誤入力と拒否箇所の組
 
 for (const [label, mutate, path] of invalidCases) {

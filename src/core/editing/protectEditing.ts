@@ -55,7 +55,15 @@ export function protectEditing(project: Project, command: EditCommand): void {
     }
     if (command.kind === "emitter.update") protectShared("emitter", command.emitterId);
     if (command.kind === "material.appearance" || command.kind === "material.setTexture") protectShared("material", command.materialId);
-    if (command.kind === "asset.remove") protectShared("asset", command.assetId);
+    if (command.kind === "asset.remove") {
+        protectShared("asset", command.assetId);
+        for (const preset of project.presets ?? []) {
+            const materials = new Set(preset.template.materials.filter((item) => item.textureAssetId?.toLowerCase() === command.assetId.toLowerCase()).map((item) => item.id));
+            const emitters = new Set(preset.template.emitters.filter((item) => materials.has(item.materialId)).map((item) => item.id));
+            for (const layer of preset.template.layers) if (layer.content.kind === "emitter" && emitters.has(layer.content.emitterId) && isLayerLocked(preset.template, layer.id))
+                throw new RangeError("プロジェクト内プリセットのロックされたレイヤーが素材を参照しています。");
+        }
+    }
     if (command.kind === "timeline.duration" && command.outside === "delete") {
         for (const track of project.tracks) {
             const layer = index.layers.get(track.layerId.toLowerCase())!;

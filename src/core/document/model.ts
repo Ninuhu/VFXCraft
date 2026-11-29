@@ -1,4 +1,4 @@
-export const DOCUMENT_SCHEMA_VERSION = 6; // 論理データの形式版
+export const DOCUMENT_SCHEMA_VERSION = 7; // T12でプロジェクト内プリセットを追加
 export const DEFAULT_PRODUCTION_FPS = 60; // 新規プロジェクトの初期制作FPS
 
 export type Mode = "2d" | "3d";
@@ -123,6 +123,7 @@ export type Asset = {
 };
 
 type ProjectOf<M extends Mode> = {
+    readonly presets?: readonly Preset[]; // 独立テンプレート。画像本体はプロジェクト素材と共有する
     readonly preview?: ProjectPreview;
     readonly schemaVersion: typeof DOCUMENT_SCHEMA_VERSION;
     readonly mode: M;
@@ -146,6 +147,10 @@ export type Project = (ProjectOf<"2d"> & {
 }) | ProjectOf<"3d">;
 
 export type Preset = {
+    readonly description?: string;
+    readonly category?: string;
+    readonly tags?: readonly string[];
+    readonly previewUs?: number; // 静止サムネイル・動的プレビューの代表時刻
     readonly schemaVersion: typeof DOCUMENT_SCHEMA_VERSION;
     readonly id: string;
     readonly name: string;

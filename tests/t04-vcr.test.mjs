@@ -1,3 +1,4 @@
+import { DOCUMENT_SCHEMA_VERSION } from "../src/core/document/model.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -85,7 +86,7 @@ test("破損・未知コンテナ版・未知スキーマ版・暗号化・不�
     await assert.rejects(readVcr(new Blob([crcDamaged]), LIMITS, verify), /signature|CRC/i);
     await assert.rejects(readVcr(good.slice(0, -8), LIMITS, verify));
     await assert.rejects(readVcr(await zip([["metadata.json", { ...metadata, containerVersion: 2 }], ["project.json", doc]]), LIMITS, verify), /コンテナ版/);
-    await assert.rejects(readVcr(await zip([["metadata.json", metadata], ["project.json", { ...doc, schemaVersion: 7 }]]), LIMITS, verify), /スキーマ版/);
+    await assert.rejects(readVcr(await zip([["metadata.json", metadata], ["project.json", { ...doc, schemaVersion: DOCUMENT_SCHEMA_VERSION + 1 }]]), LIMITS, verify), /スキーマ版/);
     await assert.rejects(readVcr(await zip([["metadata.json", metadata], ["project.json", doc]], { password: "test" }), LIMITS, verify));
     await assert.rejects(readVcr(await zip([["metadata.json", metadata], ["project.json", doc], ["other.json", {}]]), LIMITS, verify), /エントリ/);
     const duplicate = Buffer.from(await (await zip([["metadata.json", metadata], ["project.json", doc], ["another.json", {}]])).arrayBuffer()); // 正常ZIPを重複名に改変

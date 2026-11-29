@@ -57,7 +57,7 @@ function readParticle2D(value: unknown, path: string): Particle2D {
     };
 }
 const PROJECT_FIELDS = ["schemaVersion", "mode", "id", "name", "durationUs", "productionFps", "layers",
-    "emitters", "materials", "tracks", "assets", "allowOutsideKeys"]; // 両モードに共通する項目
+    "emitters", "materials", "tracks", "assets", "allowOutsideKeys", "presets"]; // 両モードに共通する項目
 
 type EntityKind = "project" | "layer" | "emitter" | "material" | "asset";
 
@@ -464,14 +464,32 @@ export function validateProject(value: unknown, path = "project"): Project {
         canvasHeight: integer(input.canvasHeight, `${path}.canvasHeight`, 1),
     }) as Project; // 構造を検証した文書
     validateReferences(project, path);
-    return project;
+    if (!Object.hasOwn(input, "presets")) return project;
+    if (version < 7) fail(path + ".presets", "旧版にはプロジェクト内プリセットを指定できません。");
+    const ids = new Set([project.id,...project.layers.map((item) => item.id),...project.emitters.map((item) => item.id),...project.materials.map((item) => item.id),...project.assets.map((item) => item.id)].map((id) => id.toLowerCase())); // 他モデルとのID衝突も拒否
+    const presets = list(input.presets, path + ".presets", (value, location) => {
+        const preset = validatePreset(value); // テンプレートは独立した参照スコープ
+        if (preset.template.mode !== project.mode) fail(location, "プロジェクトとプリセットのモードが異なります。");
+        const key = preset.id.toLowerCase();
+        if (ids.has(key)) fail(location, "プリセットIDが重複しています。");
+        ids.add(key);
+        for (const asset of preset.template.assets) {
+            const registered = project.assets.find((item) => item.id.toLowerCase() === asset.id.toLowerCase());
+            if (!registered || registered.mediaType !== asset.mediaType || registered.width !== asset.width || registered.height !== asset.height)
+                fail(location, "プリセットの画像がプロジェクトに登録されていません。");
+        }
+        return preset;
+    });
+    return { ...project, presets };
 }
 
 ////////////////////
 // 独立したテンプレート文書を読み、必要素材の宣言が内部で解決できることを確認する
 export function validatePreset(value: unknown): Preset {
-    const input = record(value, "preset", ["schemaVersion", "id", "name", "template", "requiredAssetIds"]); // プリセット候補
+    const input = record(value, "preset", ["schemaVersion", "id", "name", "template", "requiredAssetIds", "description", "category", "tags", "previewUs"]); // プリセット候補
     if (integer(input.schemaVersion, "preset.schemaVersion", 1) > DOCUMENT_SCHEMA_VERSION) fail("preset.schemaVersion", "未対応のスキーマ版です。");
+    if (input.template && typeof input.template === "object" && Object.hasOwn(input.template, "presets"))
+        fail("preset.template.presets", "プリセット内のプリセット入れ子は許可しません。");
     const template = validateProject(input.template, "preset.template"); // 独立した参照スコープ
     const assets = new Set(template.assets.map((asset) => asset.id.toLowerCase())); // テンプレートの素材ID
     const declared = new Set<string>(); // すでに宣言した必要素材
@@ -483,6 +501,14 @@ export function validatePreset(value: unknown): Preset {
         declared.add(key);
         return assetId;
     }); // 素材の解決に必要な宣言
-    return { schemaVersion: DOCUMENT_SCHEMA_VERSION, id: id(input.id, "preset.id"),
+    if (input.description !== undefined && (typeof input.description !== "string" || input.description.length > 4096))
+        fail("preset.description", "説明文は4096文字以内の文字列にしてください。");
+    const metadata = {
+        ...(input.description !== undefined ? { description: input.description as string } : {}),
+        ...(input.category !== undefined ? { category: name(input.category, "preset.category") } : {}),
+        ...(input.tags !== undefined ? { tags: list(input.tags, "preset.tags", (tag, path) => name(tag, path)) } : {}),
+        ...(input.previewUs !== undefined ? { previewUs: integer(input.previewUs, "preset.previewUs", 0, template.durationUs) } : {}),
+    }; // 旧プリセットはメタデータ省略を維持
+    return { ...metadata, schemaVersion: DOCUMENT_SCHEMA_VERSION, id: id(input.id, "preset.id"),
         name: name(input.name, "preset.name"), template, requiredAssetIds };
 }

@@ -27,13 +27,14 @@ import { EditorTooltips } from "./EditorTooltips.tsx";
 import { groupLayerCommand, ungroupLayerCommand } from "./grouping.ts";
 import { layerValuesAt } from "../../core/document/animation.ts";
 import { propertyCommand } from "./propertyEditing.ts";
-import { AssetsScreen, ExportScreen, HelpScreen, PresetsScreen } from "./AuxiliaryScreens.tsx";
-import { importProjectImage } from "../projectFiles/projectImages.ts";
+import { ExportScreen, HelpScreen } from "./AuxiliaryScreens.tsx";
 import "./editor.css";
 
 const TimelineReview = lazy(() => import("../timeline/TimelineReview.tsx").then((module) => ({ default: module.TimelineReview }))); // ホームでは時間編集UIを構築しない
 const PreviewPanel = lazy(() => import("./PreviewPanel.tsx").then((module) => ({ default: module.PreviewPanel }))); // GPU依存をホーム起動から外す
 const TemplatePreview = lazy(() => import("./TemplatePreview.tsx").then((module) => ({ default: module.TemplatePreview }))); // 新規フォームだけの見本
+const AssetsScreen = lazy(() => import("../assets/AssetsScreen.tsx").then((module) => ({ default: module.AssetsScreen }))); // 素材編集は使用画面で読み込む
+const PresetsScreen = lazy(() => import("../presets/PresetsScreen.tsx").then((module) => ({ default: module.PresetsScreen }))); // LibraryのGPU・カタログをホーム起動から分離
 
 type Screen = "home" | "new" | "editor" | "presets" | "assets" | "export" | "settings" | "help";
 type Prompt = { title: string; choices: readonly string[]; resolve: (answer: number) => void };
@@ -151,12 +152,7 @@ export function EditorApp() {
     // ファイルピッカーはユーザー操作から直接開始し、非対応時だけ入力要素を使う。
     function openPicker() { if (canPickOpen) void run(async () => { const chosen = await pickProject(); await open(chosen.file, chosen.target); }); else fileInput.current?.click(); }
     ////////////////////
-    // 素材は検証済みメタデータとBlobを分けて登録し、未使用の画像も保存対象へ含める。
-    async function importImage(file: File) {
-        await importProjectImage(flow, file, verifyBrowserImage);
-        refresh();
-    }
-
+    // 利用者共通設定をプロジェクトの保存・履歴と分離して保持する。
     useEffect(() => {
         try { localStorage.setItem("vfxcraft.editor.layout", JSON.stringify(layout)); localStorage.setItem("vfxcraft.editor.shortcuts", JSON.stringify(shortcuts)); localStorage.setItem("vfxcraft.editor.positionSnap", JSON.stringify(intervals)); }
         catch (error) { report("共通設定を保存できませんでした: " + String(error)); }
@@ -305,8 +301,8 @@ export function EditorApp() {
                 <button onClick={() => setScreen(hasProject ? "editor" : "home")}>キャンセル</button>
             </section><aside><Suspense fallback={<p>見本を読み込み中…</p>}><TemplatePreview mode={mode} template={template} /></Suspense><h2>プロジェクトの設定内容</h2><p>{name}</p><p>{mode.toUpperCase()}／{template}</p><p>モード変換・2D/3D混在は行いません。</p></aside></div></>}
             {screen === "settings" && <SettingsScreen shortcuts={shortcuts} layout={layout} setShortcuts={setShortcuts} setLayout={setLayout} confirm={confirm} report={report} />}
-            {screen === "assets" && <AssetsScreen flow={flow} disabled={!hasProject || busy} onImport={(file) => void run(() => importImage(file))} />}
-            {screen === "presets" && <PresetsScreen create={() => setScreen("new")} />}
+            {screen === "assets" && <Suspense fallback={<p>素材画面を読み込み中…</p>}><AssetsScreen disabled={!hasProject || busy} /></Suspense>}
+            {screen === "presets" && <Suspense fallback={<p>Libraryを読み込み中…</p>}><PresetsScreen canApply={hasProject} create={() => setScreen("new")} /></Suspense>}
             {screen === "export" && <ExportScreen />}
             {screen === "help" && <HelpScreen settings={() => setScreen("settings")} />}
         </main>}
