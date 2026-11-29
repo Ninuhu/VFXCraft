@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import fs from "node:fs/promises";
 
 test("T12性能: 100件表示・検索・適用・画像編集・共通Library", async ({ page }, info) => {
     test.setTimeout(240000); await page.goto("/"); const start = performance.now();
@@ -6,6 +7,16 @@ test("T12性能: 100件表示・検索・適用・画像編集・共通Library",
     await expect(page.locator(".preset-card")).toHaveCount(100); const listMs = performance.now() - start;
     await expect(page.locator(".preset-card img")).toHaveCount(100,{ timeout: 90000 }); const thumbnailsMs = performance.now() - start;
     await page.screenshot({ path: info.outputPath("t12-catalog.png"),fullPage: true });
+    const contact = await page.evaluate(async () => {
+        const images = [...document.querySelectorAll<HTMLImageElement>(".preset-card img")], canvas = document.createElement("canvas");
+        images.forEach(image => { image.loading = "eager"; }); // 一覧外のlazy画像も記録時だけデコードする
+        await Promise.all(images.map(image => image.decode())); // DOM件数だけではdata URL画像のデコード完了を保証しない
+        canvas.width = 8*160; canvas.height = Math.ceil(images.length/8)*110; const context = canvas.getContext("2d")!;
+        context.fillStyle = "#181824"; context.fillRect(0,0,canvas.width,canvas.height); context.font = "11px sans-serif";
+        images.forEach((image,index) => { const x = index%8*160,y = Math.floor(index/8)*110;context.drawImage(image,x,y,160,90);context.fillStyle = "white";context.fillText(image.alt.slice(0,22),x+2,y+104); });
+        const blob = await new Promise<Blob>(resolve => canvas.toBlob(value => resolve(value!),"image/png"));canvas.width = canvas.height = 0;return [...new Uint8Array(await blob.arrayBuffer())];
+    });
+    await fs.writeFile(info.outputPath("t12-contact.png"),new Uint8Array(contact));
     const searchMs = [];
     for (let index = 0; index < 6; index++) { const begin = performance.now(); await page.getByLabel("プリセット検索",{ exact: true }).fill(index % 2 ? "" : "たき火"); await expect(page.locator(".preset-card")).toHaveCount(index % 2 ? 100 : 2); if (index > 0) searchMs.push(performance.now() - begin); }
     const api = await page.evaluate(async () => {
