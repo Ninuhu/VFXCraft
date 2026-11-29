@@ -1,5 +1,9 @@
 # VFXCraft 検証・受け入れ計画
 
+## T13 出力の検収（2026-11-29）
+
+tests/t13-export.test.mjsとtests/e2e/t13-export.spec.tsで、整数µs/ループ/端数終端/シート容量/Alpha1トリム/空フレーム/旧7互換/設定往復/公開3D50件+サンプル4件を検査する。ブラウザでは実PNGの署名・寸法・Alpha、実ZIPのCRC/全エントリ/公開metadata、3D使用画像/出力中編集/取消/復元を確認する。性能はt13-performance.spec.ts、全回帰はplaywright.t13.config.ts。GPU時間をCPU経過から推定しない。自動と手動の結果を[T13検証](T13_VALIDATION.md)へ分けて記録する。
+
 版: 1.0 / 2026-11-03  
 状態: 検証計画。アプリの検証は未実施。
 

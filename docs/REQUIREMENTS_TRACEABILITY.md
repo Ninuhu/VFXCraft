@@ -1,5 +1,18 @@
 # 要件・タスク・受け入れテスト追跡表
 
+## T13（2026-11-29）
+
+| 要件 | 主実装 | 検証 |
+|---|---|---|
+| REQ-Q04-01、REQ-Q10-02〜05、AT-13/14 | core/export、app/export、MaterialPreview.output | t13-export単体/E2E、T13_VALIDATION |
+| T13-Q01〜03 | exportJob、export3D、公開schemas | PNG/ZIP実内容、3D50+4サンプル |
+| T13-Q04〜08 | exportSettings、exportPlan、frameToTimeUs | 寸法/時間/終端/上限 |
+| T13-Q09〜10 | MaterialPreview、既存Shader/Bloom | Alpha/明暗背景/合成/Bloom/ピクセル |
+| T13-Q11〜13 | planExport、alphaBounds、frames metadata | 行列/余白/空/復元座標 |
+| T13-Q14 | export3D.coordinates、公開仕様 | Schemaと座標値 |
+| T13-Q15 | runExport、AbortController、画面ref | 原子的取消、固定snapshot、保存分離 |
+| T13-Q16 | project.export、validateProject、writeVcr | Undo/保存往復/隔離復元 |
+
 2026-11-05 / T01更新。[仕様正本](PROJECT_SPEC.md)、[実装計画](CODEX_IMPLEMENTATION_PLAN.md)、[テスト計画](TEST_PLAN.md)。将来・任意要件は正本の区分を保持する。T01の部分検証は下記の記録を参照する。
 
 ## MVP-B必須41要件
