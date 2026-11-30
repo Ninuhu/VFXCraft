@@ -1,0 +1,61 @@
+{
+  "format": "VFXCraftFrames",
+  "version": 1,
+  "name": "新しいエフェクト",
+  "fps": 20,
+  "startUs": 0,
+  "endUs": 100000,
+  "loop": true,
+  "includeEnd": false,
+  "frameCount": 2,
+  "origin": "top-left",
+  "units": "pixel",
+  "alpha": "straight",
+  "layout": "row-major",
+  "columns": 1,
+  "rows": 1,
+  "width": 64,
+  "height": 36,
+  "padding": 0,
+  "margin": 0,
+  "frames": [
+    {
+      "index": 0,
+      "timeUs": 0,
+      "durationUs": 50000,
+      "filename": "effect_0000.png",
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 36,
+      "sourceWidth": 64,
+      "sourceHeight": 36,
+      "offsetX": 0,
+      "offsetY": 0,
+      "pivot": [
+        32,
+        18
+      ],
+      "empty": true
+    },
+    {
+      "index": 1,
+      "timeUs": 50000,
+      "durationUs": 50000,
+      "filename": "effect_0001.png",
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 36,
+      "sourceWidth": 64,
+      "sourceHeight": 36,
+      "offsetX": 0,
+      "offsetY": 0,
+      "pivot": [
+        32,
+        18
+      ],
+      "empty": true
+    }
+  ]
+}

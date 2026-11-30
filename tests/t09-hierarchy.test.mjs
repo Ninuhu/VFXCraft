@@ -1,3 +1,4 @@
+import { DOCUMENT_SCHEMA_VERSION } from "../src/core/document/model.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -327,7 +328,7 @@ test("論理版1〜5の互換と版6の階層保存往復、読込失敗時の�
     const verify = async () => {};
     for (const name of ["t04-2d-v1.vcr", "t04-3d-v1.vcr", "t05-2d-v2.vcr"]) {
         const file = await readFile(new URL("./fixtures/vcr/" + name, import.meta.url));
-        assert.equal((await readVcr(new Blob([file]), REVIEW_VCR_LIMITS, verify)).project.schemaVersion, 6);
+        assert.equal((await readVcr(new Blob([file]), REVIEW_VCR_LIMITS, verify)).project.schemaVersion, DOCUMENT_SCHEMA_VERSION);
     }
     for (const version of [3, 4, 5]) {
         const project = { ...fixture("3d"), schemaVersion: version }; // 旧版の既存階層フィールドだけを持つZIP
@@ -345,6 +346,6 @@ test("論理版1〜5の互換と版6の階層保存往復、読込失敗時の�
         assert.deepEqual((await readVcr(file, REVIEW_VCR_LIMITS, verify)).project, before.project);
         await assert.rejects(flow.open(new Blob(["bad"]), undefined, "discard"));
         assert.equal(flow.history.snapshot, before);
-        assert.throws(() => validateProject({ ...before.project, schemaVersion: 7 }));
+        assert.throws(() => validateProject({ ...before.project, schemaVersion: DOCUMENT_SCHEMA_VERSION + 1 }));
     }
 });

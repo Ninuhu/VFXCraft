@@ -18,6 +18,7 @@ import { evaluateTrack } from "../src/core/document/evaluateTrack.ts";
 const verify = async () => {}; // 実デコードは隔離Chrome/Edgeで検証
 const flowOf = (mode = "2d", template = "basic") => new ProjectFileFlow(newEditorProject(mode, template, "T11"), REVIEW_VCR_LIMITS, verify, "test");
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMIqDjxHwAFPAKQ8H9qXAAAAABJRU5ErkJggg==", "base64");
+const unusedPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"); // T12の同一バイナリ再利用後も、別の未使用画像を検証する
 const edit = (flow, name) => flow.history.execute({ kind: "layer.update", layerId: flow.history.preview.layers[0].id, patch: { name } });
 const particles = (project, time) => project.mode === "2d"
     ? project.layers.map((layer) => evaluateParticles2D(project, layer.id, time)) : evaluateParticles3D(project, time);
@@ -26,7 +27,7 @@ for (const mode of ["2d", "3d"]) for (const template of ["empty", "sample"]) {
     test(`T11 ${mode} ${template}: 全文書・階層・キー・共有/未使用素材・粒子の意味的往復`, async () => {
         const flow = flowOf(mode, template);
         const image = await importProjectImage(flow, new File([png], "pixel.png"), verify);
-        await importProjectImage(flow, new File([png], "unused.png"), verify);
+        await importProjectImage(flow, new File([unusedPng], "unused.png"), verify);
         if (flow.history.preview.layers.length) {
             const [parent, child] = flow.history.preview.layers;
             flow.history.execute({ kind: "layer.reparent", layerId: child.id, parentId: parent.id, timeUs: 0 });
@@ -37,7 +38,7 @@ for (const mode of ["2d", "3d"]) for (const template of ["empty", "sample"]) {
         const entry = await recoverySnapshot(flow, verify), loaded = await readRecovery(entry, verify);
         assert.deepEqual(loaded.project, before.project);
         assert.equal(loaded.images.size, 2);
-        for (const bytes of loaded.images.values()) assert.deepEqual(Buffer.from(await bytes.arrayBuffer()), png);
+        for (const asset of loaded.project.assets) assert.deepEqual(Buffer.from(await loaded.images.get(asset.id).arrayBuffer()), asset.name === "unused.png" ? unusedPng : png);
         for (const time of [0, 100000, 1000000, 2500000]) assert.deepEqual(particles(loaded.project, time), particles(before.project, time));
         assert.equal(flow.history.snapshot, before); assert.equal(flow.history.isSaved, false);
         const restored = new ProjectFileFlow(loaded.project, REVIEW_VCR_LIMITS, verify, "test");

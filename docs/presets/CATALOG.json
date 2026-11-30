@@ -1,0 +1,1618 @@
+[
+  {
+    "id": "12000000-0000-4000-8000-0000000186a0",
+    "name": "たき火",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "rise",
+      "continuous",
+      "2d",
+      "炎・熱",
+      "pixel",
+      "ドット"
+    ],
+    "description": "3段のrise構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 900000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000018a88",
+    "name": "火柱",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "beam",
+      "burst",
+      "2d",
+      "炎・熱"
+    ],
+    "description": "5段のbeam構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 442000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000018e70",
+    "name": "飛び散る火花",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "spray",
+      "burst",
+      "2d",
+      "炎・熱"
+    ],
+    "description": "8段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 8,
+    "keys": 8,
+    "previewUs": 313000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000019258",
+    "name": "火炎弾",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "beam",
+      "continuous",
+      "2d",
+      "炎・熱"
+    ],
+    "description": "2段のbeam構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 2,
+    "keys": 2,
+    "previewUs": 445000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000019640",
+    "name": "地面を走る炎",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "drift",
+      "continuous",
+      "2d",
+      "炎・熱"
+    ],
+    "description": "4段のdrift構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 900000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000019a28",
+    "name": "渦巻く炎",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "spiral",
+      "continuous",
+      "2d",
+      "炎・熱"
+    ],
+    "description": "6段のspiral構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 6,
+    "keys": 60,
+    "previewUs": 1150000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000019e10",
+    "name": "消えかけの熾火",
+    "mode": "2d",
+    "category": "炎・熱",
+    "tags": [
+      "pulse",
+      "burst",
+      "2d",
+      "炎・熱"
+    ],
+    "description": "3段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 9,
+    "previewUs": 970000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001a1f8",
+    "name": "噴水",
+    "mode": "2d",
+    "category": "水・液体",
+    "tags": [
+      "spray",
+      "continuous",
+      "2d",
+      "水・液体"
+    ],
+    "description": "7段のspray構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 7,
+    "keys": 7,
+    "previewUs": 1100000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001a5e0",
+    "name": "雨",
+    "mode": "2d",
+    "category": "水・液体",
+    "tags": [
+      "fall",
+      "continuous",
+      "2d",
+      "水・液体"
+    ],
+    "description": "3段のfall構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 800000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001a9c8",
+    "name": "着水しぶき",
+    "mode": "2d",
+    "category": "水・液体",
+    "tags": [
+      "radial",
+      "burst",
+      "2d",
+      "水・液体"
+    ],
+    "description": "10段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 10,
+    "keys": 10,
+    "previewUs": 240000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001adb0",
+    "name": "浮上する泡",
+    "mode": "2d",
+    "category": "水・液体",
+    "tags": [
+      "rise",
+      "continuous",
+      "2d",
+      "水・液体"
+    ],
+    "description": "4段のrise構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001b198",
+    "name": "水面の波紋",
+    "mode": "2d",
+    "category": "水・液体",
+    "tags": [
+      "ring",
+      "burst",
+      "2d",
+      "水・液体"
+    ],
+    "description": "12段のring構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 12,
+    "keys": 36,
+    "previewUs": 382000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001b580",
+    "name": "ゆっくり降る雪",
+    "mode": "2d",
+    "category": "氷・雪",
+    "tags": [
+      "fall",
+      "continuous",
+      "2d",
+      "氷・雪"
+    ],
+    "description": "5段のfall構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001b968",
+    "name": "砕ける氷片",
+    "mode": "2d",
+    "category": "氷・雪",
+    "tags": [
+      "radial",
+      "burst",
+      "2d",
+      "氷・雪",
+      "pixel",
+      "ドット"
+    ],
+    "description": "7段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 7,
+    "keys": 7,
+    "previewUs": 286000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001bd50",
+    "name": "冷気の霧",
+    "mode": "2d",
+    "category": "氷・雪",
+    "tags": [
+      "drift",
+      "continuous",
+      "2d",
+      "氷・雪"
+    ],
+    "description": "3段のdrift構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001c138",
+    "name": "凍結の輪",
+    "mode": "2d",
+    "category": "氷・雪",
+    "tags": [
+      "ring",
+      "burst",
+      "2d",
+      "氷・雪"
+    ],
+    "description": "16段のring構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 16,
+    "keys": 48,
+    "previewUs": 475000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001c520",
+    "name": "電気スパーク",
+    "mode": "2d",
+    "category": "雷・電気",
+    "tags": [
+      "radial",
+      "burst",
+      "2d",
+      "雷・電気"
+    ],
+    "description": "9段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 9,
+    "keys": 9,
+    "previewUs": 132600
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001c908",
+    "name": "上向き放電",
+    "mode": "2d",
+    "category": "雷・電気",
+    "tags": [
+      "beam",
+      "burst",
+      "2d",
+      "雷・電気"
+    ],
+    "description": "6段のbeam構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 189000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001ccf0",
+    "name": "帯電オーラ",
+    "mode": "2d",
+    "category": "雷・電気",
+    "tags": [
+      "orbit",
+      "continuous",
+      "2d",
+      "雷・電気"
+    ],
+    "description": "8段のorbit構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 8,
+    "keys": 80,
+    "previewUs": 340000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001d0d8",
+    "name": "電撃の連鎖",
+    "mode": "2d",
+    "category": "雷・電気",
+    "tags": [
+      "drift",
+      "burst",
+      "2d",
+      "雷・電気"
+    ],
+    "description": "5段のdrift構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 498000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001d4c0",
+    "name": "充電の収束",
+    "mode": "2d",
+    "category": "雷・電気",
+    "tags": [
+      "spiral",
+      "burst",
+      "2d",
+      "雷・電気"
+    ],
+    "description": "10段のspiral構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 10,
+    "keys": 100,
+    "previewUs": 385000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001d8a8",
+    "name": "回復の上昇光",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "rise",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "6段のrise構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 1880000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001dc90",
+    "name": "魔法陣の光点",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "ring",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "16段のring構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 16,
+    "keys": 48,
+    "previewUs": 940000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001e078",
+    "name": "回転する衛星",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "orbit",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "3段のorbit構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 30,
+    "previewUs": 750000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001e460",
+    "name": "収束する魔力",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "radial",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "12段のradial構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 12,
+    "keys": 12,
+    "previewUs": 990000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001e848",
+    "name": "魔力解放",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "radial",
+      "burst",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "16段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 16,
+    "keys": 16,
+    "previewUs": 358000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001ec30",
+    "name": "チャージの鼓動",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "pulse",
+      "burst",
+      "2d",
+      "魔法・エネルギー",
+      "pixel",
+      "ドット"
+    ],
+    "description": "5段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 15,
+    "previewUs": 1210000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001f018",
+    "name": "螺旋の結界",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "spiral",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "5段のspiral構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 50,
+    "previewUs": 1550000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001f400",
+    "name": "転送の柱",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "beam",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "4段のbeam構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 1460000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001f7e8",
+    "name": "浮遊する魔法粒子",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "drift",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "7段のdrift構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 7,
+    "keys": 7,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001fbd0",
+    "name": "魔法弾の軌跡風",
+    "mode": "2d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "beam",
+      "continuous",
+      "2d",
+      "魔法・エネルギー"
+    ],
+    "description": "3段のbeam構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 335000
+  },
+  {
+    "id": "12000000-0000-4000-8000-00000001ffb8",
+    "name": "爆発の閃光",
+    "mode": "2d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "pulse",
+      "burst",
+      "2d",
+      "爆発・衝撃"
+    ],
+    "description": "2段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 2,
+    "keys": 6,
+    "previewUs": 75000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000000203a0",
+    "name": "爆炎と火花",
+    "mode": "2d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "radial",
+      "burst",
+      "2d",
+      "爆発・衝撃"
+    ],
+    "description": "13段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 13,
+    "keys": 13,
+    "previewUs": 394000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000020788",
+    "name": "衝撃波",
+    "mode": "2d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "ring",
+      "burst",
+      "2d",
+      "爆発・衝撃"
+    ],
+    "description": "16段のring構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 16,
+    "keys": 48,
+    "previewUs": 240000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000020b70",
+    "name": "斜めのヒット",
+    "mode": "2d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "spray",
+      "burst",
+      "2d",
+      "爆発・衝撃"
+    ],
+    "description": "5段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 141000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000020f58",
+    "name": "地面への衝突",
+    "mode": "2d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "spray",
+      "burst",
+      "2d",
+      "爆発・衝撃"
+    ],
+    "description": "9段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 9,
+    "keys": 9,
+    "previewUs": 466000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000021340",
+    "name": "連鎖する小爆発",
+    "mode": "2d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "drift",
+      "burst",
+      "2d",
+      "爆発・衝撃"
+    ],
+    "description": "6段のdrift構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 1110000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000021728",
+    "name": "煙突の煙",
+    "mode": "2d",
+    "category": "煙・粉塵",
+    "tags": [
+      "rise",
+      "continuous",
+      "2d",
+      "煙・粉塵"
+    ],
+    "description": "4段のrise構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000021b10",
+    "name": "横へ流れる霧",
+    "mode": "2d",
+    "category": "煙・粉塵",
+    "tags": [
+      "drift",
+      "continuous",
+      "2d",
+      "煙・粉塵"
+    ],
+    "description": "3段のdrift構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000021ef8",
+    "name": "砂埃の巻き上げ",
+    "mode": "2d",
+    "category": "煙・粉塵",
+    "tags": [
+      "spray",
+      "burst",
+      "2d",
+      "煙・粉塵",
+      "pixel",
+      "ドット"
+    ],
+    "description": "6段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 550000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000000222e0",
+    "name": "床を覆う粉塵",
+    "mode": "2d",
+    "category": "煙・粉塵",
+    "tags": [
+      "ring",
+      "burst",
+      "2d",
+      "煙・粉塵"
+    ],
+    "description": "12段のring構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 12,
+    "keys": 36,
+    "previewUs": 448000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000000226c8",
+    "name": "吸い込まれる煙",
+    "mode": "2d",
+    "category": "煙・粉塵",
+    "tags": [
+      "spiral",
+      "continuous",
+      "2d",
+      "煙・粉塵"
+    ],
+    "description": "5段のspiral構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 50,
+    "previewUs": 1425000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000022ab0",
+    "name": "舞い落ちる葉",
+    "mode": "2d",
+    "category": "自然・環境",
+    "tags": [
+      "fall",
+      "continuous",
+      "2d",
+      "自然・環境"
+    ],
+    "description": "5段のfall構成。連続発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000022e98",
+    "name": "舞い上がる花びら",
+    "mode": "2d",
+    "category": "自然・環境",
+    "tags": [
+      "spiral",
+      "continuous",
+      "2d",
+      "自然・環境"
+    ],
+    "description": "7段のspiral構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 7,
+    "keys": 70,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000023280",
+    "name": "蛍の群れ",
+    "mode": "2d",
+    "category": "自然・環境",
+    "tags": [
+      "orbit",
+      "continuous",
+      "2d",
+      "自然・環境"
+    ],
+    "description": "6段のorbit構成。連続発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 6,
+    "keys": 60,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000023668",
+    "name": "風に流れる粒",
+    "mode": "2d",
+    "category": "自然・環境",
+    "tags": [
+      "drift",
+      "burst",
+      "2d",
+      "自然・環境"
+    ],
+    "description": "8段のdrift構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 8,
+    "keys": 8,
+    "previewUs": 754000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000023a50",
+    "name": "報酬の星",
+    "mode": "2d",
+    "category": "UI・演出",
+    "tags": [
+      "radial",
+      "burst",
+      "2d",
+      "UI・演出",
+      "pixel",
+      "ドット"
+    ],
+    "description": "8段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 8,
+    "keys": 8,
+    "previewUs": 418000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000023e38",
+    "name": "クリックのきらめき",
+    "mode": "2d",
+    "category": "UI・演出",
+    "tags": [
+      "ring",
+      "burst",
+      "2d",
+      "UI・演出",
+      "pixel",
+      "ドット"
+    ],
+    "description": "8段のring構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 8,
+    "keys": 24,
+    "previewUs": 153600
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000024220",
+    "name": "成功の上昇粒子",
+    "mode": "2d",
+    "category": "UI・演出",
+    "tags": [
+      "rise",
+      "burst",
+      "2d",
+      "UI・演出",
+      "pixel",
+      "ドット"
+    ],
+    "description": "5段のrise構成。時間差の一括発生と方向・一定加速度を使う編集可能な2D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 442000
+  },
+  {
+    "id": "12000000-0000-4000-8000-000000024608",
+    "name": "ピクセルの通知光",
+    "mode": "2d",
+    "category": "UI・演出",
+    "tags": [
+      "pulse",
+      "burst",
+      "2d",
+      "UI・演出",
+      "pixel",
+      "ドット"
+    ],
+    "description": "4段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な2D制作例。",
+    "layers": 4,
+    "keys": 12,
+    "previewUs": 636000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a1d20",
+    "name": "たき火",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "rise",
+      "continuous",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "3段のrise構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 900000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a2108",
+    "name": "火柱",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "beam",
+      "burst",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "5段のbeam構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 442000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a24f0",
+    "name": "飛び散る火花",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "spray",
+      "burst",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "8段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 8,
+    "keys": 8,
+    "previewUs": 313000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a28d8",
+    "name": "火炎弾",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "beam",
+      "continuous",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "2段のbeam構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 2,
+    "keys": 2,
+    "previewUs": 445000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a2cc0",
+    "name": "地面を走る炎",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "drift",
+      "continuous",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "4段のdrift構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 900000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a30a8",
+    "name": "渦巻く炎",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "spiral",
+      "continuous",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "6段のspiral構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 6,
+    "keys": 60,
+    "previewUs": 1150000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a3490",
+    "name": "消えかけの熾火",
+    "mode": "3d",
+    "category": "炎・熱",
+    "tags": [
+      "pulse",
+      "burst",
+      "3d",
+      "炎・熱"
+    ],
+    "description": "3段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 9,
+    "previewUs": 970000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a3878",
+    "name": "噴水",
+    "mode": "3d",
+    "category": "水・液体",
+    "tags": [
+      "spray",
+      "continuous",
+      "3d",
+      "水・液体"
+    ],
+    "description": "7段のspray構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 7,
+    "keys": 7,
+    "previewUs": 1100000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a3c60",
+    "name": "雨",
+    "mode": "3d",
+    "category": "水・液体",
+    "tags": [
+      "fall",
+      "continuous",
+      "3d",
+      "水・液体"
+    ],
+    "description": "3段のfall構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 800000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a4048",
+    "name": "着水しぶき",
+    "mode": "3d",
+    "category": "水・液体",
+    "tags": [
+      "radial",
+      "burst",
+      "3d",
+      "水・液体"
+    ],
+    "description": "10段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 10,
+    "keys": 10,
+    "previewUs": 240000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a4430",
+    "name": "浮上する泡",
+    "mode": "3d",
+    "category": "水・液体",
+    "tags": [
+      "rise",
+      "continuous",
+      "3d",
+      "水・液体"
+    ],
+    "description": "4段のrise構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a4818",
+    "name": "水面の波紋",
+    "mode": "3d",
+    "category": "水・液体",
+    "tags": [
+      "ring",
+      "burst",
+      "3d",
+      "水・液体"
+    ],
+    "description": "12段のring構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 12,
+    "keys": 36,
+    "previewUs": 382000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a4c00",
+    "name": "ゆっくり降る雪",
+    "mode": "3d",
+    "category": "氷・雪",
+    "tags": [
+      "fall",
+      "continuous",
+      "3d",
+      "氷・雪"
+    ],
+    "description": "5段のfall構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a4fe8",
+    "name": "砕ける氷片",
+    "mode": "3d",
+    "category": "氷・雪",
+    "tags": [
+      "radial",
+      "burst",
+      "3d",
+      "氷・雪"
+    ],
+    "description": "7段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 7,
+    "keys": 7,
+    "previewUs": 286000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a53d0",
+    "name": "冷気の霧",
+    "mode": "3d",
+    "category": "氷・雪",
+    "tags": [
+      "drift",
+      "continuous",
+      "3d",
+      "氷・雪"
+    ],
+    "description": "3段のdrift構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a57b8",
+    "name": "凍結の輪",
+    "mode": "3d",
+    "category": "氷・雪",
+    "tags": [
+      "ring",
+      "burst",
+      "3d",
+      "氷・雪"
+    ],
+    "description": "16段のring構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 16,
+    "keys": 48,
+    "previewUs": 475000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a5ba0",
+    "name": "電気スパーク",
+    "mode": "3d",
+    "category": "雷・電気",
+    "tags": [
+      "radial",
+      "burst",
+      "3d",
+      "雷・電気"
+    ],
+    "description": "9段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 9,
+    "keys": 9,
+    "previewUs": 132600
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a5f88",
+    "name": "上向き放電",
+    "mode": "3d",
+    "category": "雷・電気",
+    "tags": [
+      "beam",
+      "burst",
+      "3d",
+      "雷・電気"
+    ],
+    "description": "6段のbeam構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 189000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a6370",
+    "name": "帯電オーラ",
+    "mode": "3d",
+    "category": "雷・電気",
+    "tags": [
+      "orbit",
+      "continuous",
+      "3d",
+      "雷・電気"
+    ],
+    "description": "8段のorbit構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 8,
+    "keys": 80,
+    "previewUs": 340000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a6758",
+    "name": "電撃の連鎖",
+    "mode": "3d",
+    "category": "雷・電気",
+    "tags": [
+      "drift",
+      "burst",
+      "3d",
+      "雷・電気"
+    ],
+    "description": "5段のdrift構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 498000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a6b40",
+    "name": "充電の収束",
+    "mode": "3d",
+    "category": "雷・電気",
+    "tags": [
+      "spiral",
+      "burst",
+      "3d",
+      "雷・電気"
+    ],
+    "description": "10段のspiral構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 10,
+    "keys": 100,
+    "previewUs": 385000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a6f28",
+    "name": "回復の上昇光",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "rise",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "6段のrise構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 1880000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a7310",
+    "name": "魔法陣の光点",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "ring",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "16段のring構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 16,
+    "keys": 48,
+    "previewUs": 940000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a76f8",
+    "name": "回転する衛星",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "orbit",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "3段のorbit構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 30,
+    "previewUs": 750000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a7ae0",
+    "name": "収束する魔力",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "radial",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "12段のradial構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 12,
+    "keys": 12,
+    "previewUs": 990000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a7ec8",
+    "name": "魔力解放",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "radial",
+      "burst",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "16段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 16,
+    "keys": 16,
+    "previewUs": 358000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a82b0",
+    "name": "チャージの鼓動",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "pulse",
+      "burst",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "5段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 15,
+    "previewUs": 1210000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a8698",
+    "name": "螺旋の結界",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "spiral",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "5段のspiral構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 50,
+    "previewUs": 1550000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a8a80",
+    "name": "転送の柱",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "beam",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "4段のbeam構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 1460000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a8e68",
+    "name": "浮遊する魔法粒子",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "drift",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "7段のdrift構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 7,
+    "keys": 7,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a9250",
+    "name": "魔法弾の軌跡風",
+    "mode": "3d",
+    "category": "魔法・エネルギー",
+    "tags": [
+      "beam",
+      "continuous",
+      "3d",
+      "魔法・エネルギー"
+    ],
+    "description": "3段のbeam構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 335000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a9638",
+    "name": "爆発の閃光",
+    "mode": "3d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "pulse",
+      "burst",
+      "3d",
+      "爆発・衝撃"
+    ],
+    "description": "2段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 2,
+    "keys": 6,
+    "previewUs": 75000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a9a20",
+    "name": "爆炎と火花",
+    "mode": "3d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "radial",
+      "burst",
+      "3d",
+      "爆発・衝撃"
+    ],
+    "description": "13段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 13,
+    "keys": 13,
+    "previewUs": 394000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009a9e08",
+    "name": "衝撃波",
+    "mode": "3d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "ring",
+      "burst",
+      "3d",
+      "爆発・衝撃"
+    ],
+    "description": "16段のring構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 16,
+    "keys": 48,
+    "previewUs": 240000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009aa1f0",
+    "name": "斜めのヒット",
+    "mode": "3d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "spray",
+      "burst",
+      "3d",
+      "爆発・衝撃"
+    ],
+    "description": "5段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 141000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009aa5d8",
+    "name": "地面への衝突",
+    "mode": "3d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "spray",
+      "burst",
+      "3d",
+      "爆発・衝撃"
+    ],
+    "description": "9段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 9,
+    "keys": 9,
+    "previewUs": 466000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009aa9c0",
+    "name": "連鎖する小爆発",
+    "mode": "3d",
+    "category": "爆発・衝撃",
+    "tags": [
+      "drift",
+      "burst",
+      "3d",
+      "爆発・衝撃"
+    ],
+    "description": "6段のdrift構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 1110000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009aada8",
+    "name": "煙突の煙",
+    "mode": "3d",
+    "category": "煙・粉塵",
+    "tags": [
+      "rise",
+      "continuous",
+      "3d",
+      "煙・粉塵"
+    ],
+    "description": "4段のrise構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 4,
+    "keys": 4,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ab190",
+    "name": "横へ流れる霧",
+    "mode": "3d",
+    "category": "煙・粉塵",
+    "tags": [
+      "drift",
+      "continuous",
+      "3d",
+      "煙・粉塵"
+    ],
+    "description": "3段のdrift構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 3,
+    "keys": 3,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ab578",
+    "name": "砂埃の巻き上げ",
+    "mode": "3d",
+    "category": "煙・粉塵",
+    "tags": [
+      "spray",
+      "burst",
+      "3d",
+      "煙・粉塵"
+    ],
+    "description": "6段のspray構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 6,
+    "keys": 6,
+    "previewUs": 550000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ab960",
+    "name": "床を覆う粉塵",
+    "mode": "3d",
+    "category": "煙・粉塵",
+    "tags": [
+      "ring",
+      "burst",
+      "3d",
+      "煙・粉塵"
+    ],
+    "description": "12段のring構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 12,
+    "keys": 36,
+    "previewUs": 448000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009abd48",
+    "name": "吸い込まれる煙",
+    "mode": "3d",
+    "category": "煙・粉塵",
+    "tags": [
+      "spiral",
+      "continuous",
+      "3d",
+      "煙・粉塵"
+    ],
+    "description": "5段のspiral構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 50,
+    "previewUs": 1425000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ac130",
+    "name": "舞い落ちる葉",
+    "mode": "3d",
+    "category": "自然・環境",
+    "tags": [
+      "fall",
+      "continuous",
+      "3d",
+      "自然・環境"
+    ],
+    "description": "5段のfall構成。連続発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ac518",
+    "name": "舞い上がる花びら",
+    "mode": "3d",
+    "category": "自然・環境",
+    "tags": [
+      "spiral",
+      "continuous",
+      "3d",
+      "自然・環境"
+    ],
+    "description": "7段のspiral構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 7,
+    "keys": 70,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ac900",
+    "name": "蛍の群れ",
+    "mode": "3d",
+    "category": "自然・環境",
+    "tags": [
+      "orbit",
+      "continuous",
+      "3d",
+      "自然・環境"
+    ],
+    "description": "6段のorbit構成。連続発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 6,
+    "keys": 60,
+    "previewUs": 2000000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009acce8",
+    "name": "風に流れる粒",
+    "mode": "3d",
+    "category": "自然・環境",
+    "tags": [
+      "drift",
+      "burst",
+      "3d",
+      "自然・環境"
+    ],
+    "description": "8段のdrift構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 8,
+    "keys": 8,
+    "previewUs": 754000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ad0d0",
+    "name": "報酬の星",
+    "mode": "3d",
+    "category": "UI・演出",
+    "tags": [
+      "radial",
+      "burst",
+      "3d",
+      "UI・演出"
+    ],
+    "description": "8段のradial構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 8,
+    "keys": 8,
+    "previewUs": 418000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ad4b8",
+    "name": "クリックのきらめき",
+    "mode": "3d",
+    "category": "UI・演出",
+    "tags": [
+      "ring",
+      "burst",
+      "3d",
+      "UI・演出"
+    ],
+    "description": "8段のring構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 8,
+    "keys": 24,
+    "previewUs": 153600
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009ad8a0",
+    "name": "成功の上昇粒子",
+    "mode": "3d",
+    "category": "UI・演出",
+    "tags": [
+      "rise",
+      "burst",
+      "3d",
+      "UI・演出"
+    ],
+    "description": "5段のrise構成。時間差の一括発生と方向・一定加速度を使う編集可能な3D制作例。",
+    "layers": 5,
+    "keys": 5,
+    "previewUs": 442000
+  },
+  {
+    "id": "12000000-0000-4000-8000-0000009adc88",
+    "name": "ピクセルの通知光",
+    "mode": "3d",
+    "category": "UI・演出",
+    "tags": [
+      "pulse",
+      "burst",
+      "3d",
+      "UI・演出"
+    ],
+    "description": "4段のpulse構成。時間差の一括発生とキーによる変化を使う編集可能な3D制作例。",
+    "layers": 4,
+    "keys": 12,
+    "previewUs": 636000
+  }
+]

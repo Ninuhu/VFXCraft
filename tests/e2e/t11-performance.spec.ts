@@ -26,8 +26,12 @@ test("T11 保存・読込・IDB・復元のCPU経過時間", async ({ page }, in
                 pixels.data[i] = i % 4 === 3 ? 255 : random >>> 24;
             }
             context.putImageData(pixels, 0, 0);
-            const image = await new Promise<Blob>((resolve) => canvas.toBlob((value) => resolve(value!), "image/png"));
-            for (let i = 0; i < (size === "small" ? 1 : 4); i++) await importProjectImage(flow, new File([image], "test-" + i + ".png"), verifyBrowserImage);
+            let image = new Blob(); // T12の重複再利用後も4画像の負荷条件を維持する
+            for (let i = 0; i < (size === "small" ? 1 : 4); i++) {
+                context.fillStyle = `rgb(${i * 50},20,80)`; context.fillRect(0,0,1,1);
+                image = await new Promise<Blob>((resolve) => canvas.toBlob((value) => resolve(value!), "image/png"));
+                await importProjectImage(flow, new File([image], "test-" + i + ".png"), verifyBrowserImage);
+            }
             const samples = []; let archiveBytes = 0;
             const heap = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize; // GC前後を固定しない観測値
             const heapBefore = heap(); let lastPulse = performance.now(), maxPulseGap = 0, pulseCount = 0;

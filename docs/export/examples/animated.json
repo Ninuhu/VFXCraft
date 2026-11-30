@@ -1,0 +1,557 @@
+{
+  "format": "VFXCraftEffect3D",
+  "version": 1,
+  "name": "たき火",
+  "productionFps": 60,
+  "durationUs": 6000000,
+  "loop": true,
+  "coordinates": {
+    "handedness": "right",
+    "up": "+Y",
+    "forward": "-Z",
+    "lengthUnit": "world-unit",
+    "timeUnit": "microsecond",
+    "angleUnit": "degree",
+    "quaternion": "xyzw",
+    "vectors": "column",
+    "transform": "parent*T*R*S",
+    "colorSpace": "linear-srgb",
+    "alpha": "straight"
+  },
+  "requiredFeatures": [
+    "point-emitter",
+    "continuous-burst",
+    "analytic-motion",
+    "birth-parameter-sampling",
+    "linear-step-slerp",
+    "hierarchy-trs-tint",
+    "camera-world-y-billboard",
+    "global-center-depth-sort",
+    "normal-additive-multiply",
+    "gradient-lifetime-radial",
+    "selective-bloom"
+  ],
+  "layers": [
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d2a",
+      "name": "たき火 1",
+      "parent": null,
+      "order": 0,
+      "visible": true,
+      "emissionStartUs": 0,
+      "emissionEndUs": 3500000,
+      "transform": {
+        "translation": [
+          0,
+          -0.44999999999999996,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tint": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "emitter": "12000000-0000-4000-8000-0000009a1d2b"
+    },
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d2d",
+      "name": "たき火 2",
+      "parent": null,
+      "order": 1,
+      "visible": true,
+      "emissionStartUs": 0,
+      "emissionEndUs": 3450000,
+      "transform": {
+        "translation": [
+          0,
+          -0.44999999999999996,
+          -0.17147302994931882
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tint": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "emitter": "12000000-0000-4000-8000-0000009a1d2e"
+    },
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d30",
+      "name": "たき火 3",
+      "parent": null,
+      "order": 2,
+      "visible": true,
+      "emissionStartUs": 0,
+      "emissionEndUs": 3400000,
+      "transform": {
+        "translation": [
+          0,
+          -0.44999999999999996,
+          0.17147302994931893
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "tint": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "emitter": "12000000-0000-4000-8000-0000009a1d31"
+    }
+  ],
+  "emitters": [
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d2b",
+      "material": "12000000-0000-4000-8000-0000009a1d2c",
+      "emission": {
+        "kind": "continuous",
+        "ratePerSecond": 12
+      },
+      "lifetimeUs": 1800000,
+      "particle": {
+        "speed": 1.2,
+        "direction": [
+          6.123233995736766e-17,
+          1,
+          0.2
+        ],
+        "acceleration": [
+          0,
+          0.375,
+          0
+        ],
+        "space": "world",
+        "seed": 0,
+        "shape": "point",
+        "billboard": "world-y"
+      }
+    },
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d2e",
+      "material": "12000000-0000-4000-8000-0000009a1d2f",
+      "emission": {
+        "kind": "continuous",
+        "ratePerSecond": 12
+      },
+      "lifetimeUs": 1800000,
+      "particle": {
+        "speed": 1.2,
+        "direction": [
+          6.123233995736766e-17,
+          1,
+          0.2
+        ],
+        "acceleration": [
+          0,
+          0.375,
+          0
+        ],
+        "space": "world",
+        "seed": 1,
+        "shape": "point",
+        "billboard": "world-y"
+      }
+    },
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d31",
+      "material": "12000000-0000-4000-8000-0000009a1d32",
+      "emission": {
+        "kind": "continuous",
+        "ratePerSecond": 12
+      },
+      "lifetimeUs": 1800000,
+      "particle": {
+        "speed": 1.2,
+        "direction": [
+          6.123233995736766e-17,
+          1,
+          0.2
+        ],
+        "acceleration": [
+          0,
+          0.375,
+          0
+        ],
+        "space": "world",
+        "seed": 2,
+        "shape": "point",
+        "billboard": "world-y"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d2c",
+      "baseColor": [
+        1,
+        0.2,
+        0.025
+      ],
+      "blend": "additive",
+      "texture": null,
+      "appearance": {
+        "opacity": 1,
+        "lifetime": {
+          "colors": [
+            {
+              "offset": 0,
+              "value": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "offset": 0.35,
+              "value": [
+                1,
+                0.2,
+                0.025
+              ]
+            },
+            {
+              "offset": 1,
+              "value": [
+                1,
+                0.2,
+                0.025
+              ]
+            }
+          ],
+          "alphas": [
+            {
+              "offset": 0,
+              "value": 0.2
+            },
+            {
+              "offset": 0.12,
+              "value": 1
+            },
+            {
+              "offset": 0.65,
+              "value": 0.65
+            },
+            {
+              "offset": 1,
+              "value": 0
+            }
+          ]
+        },
+        "spatial": {
+          "colors": [
+            {
+              "offset": 0,
+              "value": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "offset": 1,
+              "value": [
+                0.3,
+                0.3,
+                0.3
+              ]
+            }
+          ],
+          "alphas": [
+            {
+              "offset": 0,
+              "value": 1
+            },
+            {
+              "offset": 0.65,
+              "value": 0.4
+            },
+            {
+              "offset": 1,
+              "value": 0
+            }
+          ]
+        },
+        "bloomStrength": 1.1
+      },
+      "legacyGradient": [],
+      "legacyBloom": false
+    },
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d2f",
+      "baseColor": [
+        1,
+        0.2,
+        0.025
+      ],
+      "blend": "additive",
+      "texture": null,
+      "appearance": {
+        "opacity": 1,
+        "lifetime": {
+          "colors": [
+            {
+              "offset": 0,
+              "value": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "offset": 0.35,
+              "value": [
+                1,
+                0.2,
+                0.025
+              ]
+            },
+            {
+              "offset": 1,
+              "value": [
+                1,
+                0.2,
+                0.025
+              ]
+            }
+          ],
+          "alphas": [
+            {
+              "offset": 0,
+              "value": 0.2
+            },
+            {
+              "offset": 0.12,
+              "value": 1
+            },
+            {
+              "offset": 0.65,
+              "value": 0.65
+            },
+            {
+              "offset": 1,
+              "value": 0
+            }
+          ]
+        },
+        "spatial": {
+          "colors": [
+            {
+              "offset": 0,
+              "value": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "offset": 1,
+              "value": [
+                0.3,
+                0.3,
+                0.3
+              ]
+            }
+          ],
+          "alphas": [
+            {
+              "offset": 0,
+              "value": 1
+            },
+            {
+              "offset": 0.65,
+              "value": 0.4
+            },
+            {
+              "offset": 1,
+              "value": 0
+            }
+          ]
+        },
+        "bloomStrength": 1.1
+      },
+      "legacyGradient": [],
+      "legacyBloom": false
+    },
+    {
+      "id": "12000000-0000-4000-8000-0000009a1d32",
+      "baseColor": [
+        1,
+        0.2,
+        0.025
+      ],
+      "blend": "additive",
+      "texture": null,
+      "appearance": {
+        "opacity": 1,
+        "lifetime": {
+          "colors": [
+            {
+              "offset": 0,
+              "value": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "offset": 0.35,
+              "value": [
+                1,
+                0.2,
+                0.025
+              ]
+            },
+            {
+              "offset": 1,
+              "value": [
+                1,
+                0.2,
+                0.025
+              ]
+            }
+          ],
+          "alphas": [
+            {
+              "offset": 0,
+              "value": 0.2
+            },
+            {
+              "offset": 0.12,
+              "value": 1
+            },
+            {
+              "offset": 0.65,
+              "value": 0.65
+            },
+            {
+              "offset": 1,
+              "value": 0
+            }
+          ]
+        },
+        "spatial": {
+          "colors": [
+            {
+              "offset": 0,
+              "value": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "offset": 1,
+              "value": [
+                0.3,
+                0.3,
+                0.3
+              ]
+            }
+          ],
+          "alphas": [
+            {
+              "offset": 0,
+              "value": 1
+            },
+            {
+              "offset": 0.65,
+              "value": 0.4
+            },
+            {
+              "offset": 1,
+              "value": 0
+            }
+          ]
+        },
+        "bloomStrength": 1.1
+      },
+      "legacyGradient": [],
+      "legacyBloom": false
+    }
+  ],
+  "animations": [
+    {
+      "layer": "12000000-0000-4000-8000-0000009a1d2a",
+      "property": "particleSize",
+      "defaultInterpolation": "linear",
+      "beforeFirst": "hold",
+      "timeOrigin": "layer-emission-start",
+      "keys": [
+        {
+          "timeUs": 0,
+          "value": 0.75,
+          "interpolation": "linear"
+        }
+      ]
+    },
+    {
+      "layer": "12000000-0000-4000-8000-0000009a1d2d",
+      "property": "particleSize",
+      "defaultInterpolation": "linear",
+      "beforeFirst": "hold",
+      "timeOrigin": "layer-emission-start",
+      "keys": [
+        {
+          "timeUs": 0,
+          "value": 0.75,
+          "interpolation": "linear"
+        }
+      ]
+    },
+    {
+      "layer": "12000000-0000-4000-8000-0000009a1d30",
+      "property": "particleSize",
+      "defaultInterpolation": "linear",
+      "beforeFirst": "hold",
+      "timeOrigin": "layer-emission-start",
+      "keys": [
+        {
+          "timeUs": 0,
+          "value": 0.75,
+          "interpolation": "linear"
+        }
+      ]
+    }
+  ],
+  "bloom": {
+    "radius": 10,
+    "threshold": 0.25
+  },
+  "assets": []
+}

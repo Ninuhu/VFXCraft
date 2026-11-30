@@ -1,0 +1,140 @@
+[
+  {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "resolution": [
+      1280,
+      720
+    ],
+    "samples": 3,
+    "warmup": 1,
+    "dimension": 8192,
+    "maximumGapMs": 1116.199999988079,
+    "usedJSHeapBytes": 153803884,
+    "conditions": [
+      {
+        "width": 256,
+        "height": 256,
+        "frames": 60,
+        "samples": [
+          1029.9000000357628,
+          1016,
+          1017.4000000357628
+        ],
+        "bytes": 545163
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "frames": 120,
+        "samples": [
+          2128.600000023842,
+          2084.199999988079,
+          2081.900000035763
+        ],
+        "bytes": 3064838
+      },
+      {
+        "width": 1024,
+        "height": 1024,
+        "frames": 60,
+        "samples": [
+          2859.600000023842,
+          2890,
+          2940.699999988079
+        ],
+        "bytes": 4236917
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "frames": 1,
+        "samples": [
+          133.30000001192093,
+          115.69999998807907,
+          122.19999998807907
+        ],
+        "bytes": 178319
+      },
+      {
+        "width": 4096,
+        "height": 4096,
+        "frames": 1,
+        "samples": [
+          965.1000000238419,
+          891.3999999761581,
+          801.6000000238419
+        ],
+        "bytes": 692849
+      }
+    ]
+  },
+  {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "resolution": [
+      1280,
+      720
+    ],
+    "samples": 3,
+    "warmup": 1,
+    "dimension": 8192,
+    "maximumGapMs": 875.1999999880791,
+    "usedJSHeapBytes": 86429976,
+    "conditions": [
+      {
+        "width": 256,
+        "height": 256,
+        "frames": 60,
+        "samples": [
+          1013.5999999642372,
+          1032.9000000357628,
+          1016
+        ],
+        "bytes": 545163
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "frames": 120,
+        "samples": [
+          2114.199999988079,
+          2111.800000011921,
+          2056.900000035763
+        ],
+        "bytes": 3064838
+      },
+      {
+        "width": 1024,
+        "height": 1024,
+        "frames": 60,
+        "samples": [
+          2822.199999988079,
+          2818.800000011921,
+          2830.899999976158
+        ],
+        "bytes": 4236917
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "frames": 1,
+        "samples": [
+          130.4000000357628,
+          118.79999995231628,
+          125.5
+        ],
+        "bytes": 178319
+      },
+      {
+        "width": 4096,
+        "height": 4096,
+        "frames": 1,
+        "samples": [
+          899.1999999880791,
+          964.1000000238419,
+          812.1999999880791
+        ],
+        "bytes": 692849
+      }
+    ]
+  }
+]

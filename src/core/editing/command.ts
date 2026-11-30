@@ -1,14 +1,21 @@
-import type { Material, ProjectPreview, Emitter, Asset, Layer, LayerValues, Mode, Project, Track, Keyframe } from "../document/model.ts";
+import type { Material, ProjectPreview, Emitter, Asset, Layer, LayerValues, Mode, Project, Track, Keyframe, Preset } from "../document/model.ts";
+import { applyPreset, type ApplyPreset } from "../presets/presetEditing.ts";
 import { DocumentValidationError, validateProject } from "../document/validateDocument.ts";
 import { shareValidatedProject } from "./snapshot.ts";
 import { editHierarchy, reparentLayer, removeHierarchy, type HierarchyCommand } from "./hierarchyCommands.ts";
 import { protectEditing } from "./protectEditing.ts";
+import type { ExportSettings } from "../export/exportSettings.ts";
 
 type LayerPatch = Partial<Pick<Layer, "name" | "order" | "isVisible" | "isLocked" | "startUs" | "emissionEndUs">>
     & { readonly values?: Partial<LayerValues<Mode>> };
 type TrackTarget = Pick<Track, "layerId" | "property">;
 
 export type EditCommand =
+    | { readonly kind: "project.export"; readonly settings: ExportSettings }
+    | ApplyPreset
+    | { readonly kind: "preset.store"; readonly preset: Preset }
+    | { readonly kind: "preset.remove"; readonly presetId: string }
+    | { readonly kind: "asset.rename"; readonly assetId: string; readonly name: string }
     | { readonly kind: "edit.batch"; readonly commands: readonly EditCommand[] }
     | HierarchyCommand
     | { readonly kind: "timeline.duration"; readonly durationUs: number; readonly outside?: "keep" | "delete" }
@@ -110,6 +117,17 @@ function changeDuration(project: Project, command: Extract<EditCommand, { kind: 
 // 元の文書を変更せずに編集候補を組み立てる
 function createCandidate(project: Project, command: EditCommand): unknown {
     switch (command.kind) {
+        case "project.export": return { ...project,exportSettings: command.settings };
+        case "preset.apply": return applyPreset(project, command);
+        case "preset.store": return { ...project, presets: [...(project.presets ?? []).filter((preset) => !sameId(preset.id, command.preset.id)), command.preset] };
+        case "preset.remove": {
+            findEntity(project.presets ?? [], command.presetId, "command.presetId");
+            return { ...project, presets: (project.presets ?? []).filter((preset) => !sameId(preset.id, command.presetId)) };
+        }
+        case "asset.rename": {
+            findEntity(project.assets, command.assetId, "command.assetId");
+            return { ...project, assets: project.assets.map((asset) => sameId(asset.id, command.assetId) ? { ...asset, name: command.name } : asset) };
+        }
         case "edit.batch":
             // 各候補にもロック・参照検証を適用し、失敗時は呼出元の文書を変更しない。
             if (command.commands.some((item) => item.kind === "layer.update" && item.patch.isLocked === false)) {
@@ -169,6 +187,10 @@ function createCandidate(project: Project, command: EditCommand): unknown {
         case "asset.remove": {
             const asset = findEntity(project.assets, command.assetId, "command.assetId"); // 削除対象の素材
             return { ...project, assets: project.assets.filter((item) => item !== asset),
+                ...(project.presets ? { presets: project.presets.map((preset) => ({ ...preset,
+                    requiredAssetIds: preset.requiredAssetIds.filter((id) => !sameId(id, asset.id)),
+                    template: { ...preset.template, assets: preset.template.assets.filter((item) => !sameId(item.id, asset.id)),
+                        materials: preset.template.materials.map((material) => material.textureAssetId && sameId(material.textureAssetId, asset.id) ? { ...material, textureAssetId: null } : material) } })) } : {}),
                 materials: project.materials.map((item) => item.textureAssetId !== null
                     && sameId(item.textureAssetId, asset.id) ? { ...item, textureAssetId: null } : item) };
         }

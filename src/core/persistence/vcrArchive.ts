@@ -75,7 +75,7 @@ async function readJson(blob: Blob): Promise<unknown> {
 
 ////////////////////
 // 申告値に加え、実際に書き出されたバイト数も制限する
-async function extract(entry: FileEntry, limit: number): Promise<Blob> {
+export async function extractZipEntry(entry: FileEntry, limit: number): Promise<Blob> {
     const parts: Uint8Array<ArrayBuffer>[] = []; // 検証済みの展開チャンク
     let actual = 0; // 実展開バイト数
     const sink = new WritableStream<Uint8Array>({
@@ -168,14 +168,14 @@ export async function readVcr(file: Blob, limits: VcrLimits, verify: VerifyImage
         const metadata = entries.get(JSON_METADATA); // コンテナの識別情報
         const document = entries.get(JSON_PROJECT); // 論理文書
         if (!metadata || !document) throw new Error("必須JSONが見つかりません。");
-        checkMetadata(await readJson(await extract(metadata, limits.jsonBytes)));
-        const project = validateProject(await readJson(await extract(document, limits.jsonBytes))); // 論理スキーマの検証・旧版移行
+        checkMetadata(await readJson(await extractZipEntry(metadata, limits.jsonBytes)));
+        const project = validateProject(await readJson(await extractZipEntry(document, limits.jsonBytes))); // 論理スキーマの検証・旧版移行
         const images = new Map<string, Blob>(); // 全検証が完了するまで外部に公開しない素材
         if (entries.size !== project.assets.length + 2) throw new Error("登録素材とZIPエントリ数が一致しません。");
         for (const asset of project.assets) {
             const entry = entries.get(assetPath(asset)); // UUIDで解決した素材
             if (!entry) throw new Error("素材が見つかりません: " + asset.name);
-            const image = await extract(entry, limits.entryBytes); // CRCと展開サイズを確認した画像
+            const image = await extractZipEntry(entry, limits.entryBytes); // CRCと展開サイズを確認した画像
             await checkImage(image, asset, limits, verify);
             images.set(asset.id.toLowerCase(), image.slice(0, image.size, asset.mediaType));
         }
