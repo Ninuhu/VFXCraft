@@ -24,11 +24,12 @@ export function capturePreset(project: Project, layerId: string, descendants: bo
         requiredAssetIds: template.assets.map((asset) => asset.id), description: "", category: "自作", tags: [], previewUs: Math.min(1e6, project.durationUs) });
 }
 
-export type ApplyPreset = { kind: "preset.apply"; preset: Preset; parentId?: string | null; replaceLayerId?: string };
+export type ApplyPreset = { kind: "preset.apply"; preset: Preset; parentId?: string | null; replaceLayerId?: string; preserveReplacementTransform?: boolean };
 
 ////////////////////
 // 設定とキーのIDを再発行して一つの編集候補へ結合する。子を持つ置換は安全のため拒否する。
 export function applyPreset(project: Project, command: ApplyPreset): Project {
+    if (command.preserveReplacementTransform !== undefined && typeof command.preserveReplacementTransform !== "boolean") throw new RangeError("置換時の変換保持設定が不正です。");
     const preset = validatePreset(command.preset), template = preset.template; // 外部コマンドも同じ検証を通す
     if (template.mode !== project.mode) throw new RangeError("異なる2D/3Dモードのプリセットは適用できません。");
     let base = project, parentId = command.parentId ?? null; // 追加位置は明示した親、既定はルート
@@ -52,7 +53,7 @@ export function applyPreset(project: Project, command: ApplyPreset): Project {
     const order = base.layers.reduce((max, layer) => Math.max(max, layer.order), -1) + 1; // 描画順の末尾へ追加
     const layers = template.layers.map((layer, index) => ({ ...structuredClone(layer), id: layerIds.get(layer.id.toLowerCase())!,
         parentId: layer.parentId ? layerIds.get(layer.parentId.toLowerCase())! : parentId, order: replacement && !layer.parentId ? replacement.order : order + index,
-        values: replacement && !layer.parentId ? { ...layer.values,position: replacement.values.position,rotation: replacement.values.rotation,size: replacement.values.size } : layer.values,
+        values: replacement && !layer.parentId && command.preserveReplacementTransform !== false ? { ...layer.values,position: replacement.values.position,rotation: replacement.values.rotation,size: replacement.values.size } : layer.values,
         content: layer.content.kind === "group" ? { kind: "group" as const } : { kind: "emitter" as const, emitterId: emitterIds.get(layer.content.emitterId.toLowerCase())! } }));
     const assets = [...base.assets]; // 同じIDの素材は同じ検証済みメタデータだけを許可
     for (const asset of template.assets) {

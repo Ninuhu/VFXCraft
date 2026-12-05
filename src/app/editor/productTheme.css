@@ -1,0 +1,27 @@
+:root { --ui-text:#f0effb; --ui-muted:#c7c5db; --ui-surface:#20232f; --ui-panel:#232535; --ui-raised:#39394e; --ui-input:#242634; --ui-border:#68607e; --ui-accent:#7543cb; }
+:root[data-theme=light] { color-scheme:light; --ui-text:#242035; --ui-muted:#514c64; --ui-surface:#f5f3fa; --ui-panel:#ffffff; --ui-raised:#e4dfee; --ui-input:#ffffff; --ui-border:#8d839f; --ui-accent:#7543cb; }
+:root[data-theme=dark] { color-scheme:dark; }
+.vfx-app { color:var(--ui-text); background:var(--ui-surface); --border:var(--ui-border); }
+.vfx-app p { color:var(--ui-muted); }
+.vfx-app legend,.vfx-app summary { color:var(--ui-text); }
+.vfx-app button { background:var(--ui-raised); border-color:var(--ui-border); }
+.vfx-app input:not([type=checkbox]):not([type=radio]):not([type=color]),.vfx-app select,.vfx-app textarea { color:var(--ui-text); background:var(--ui-input); border-color:var(--ui-border); }
+.vfx-app .app-topbar,.vfx-app .app-sidebar,.vfx-app .editor-panel,.vfx-app .editor-panel>header,.vfx-app .app-screen section,.vfx-app .app-screen aside,.vfx-app .app-notice { background:var(--ui-panel); border-color:var(--ui-border); }
+.vfx-app .primary,.vfx-app button.active,.vfx-app button[aria-pressed=true] { color:white; background:var(--ui-accent); }
+:root[data-theme=light] .vfx-app .brand { color:#6a399d; }
+:root[data-theme=light] .vfx-app .layer-row.selected { color:#242035; background:#ded0f5; }
+/* プレビューの背景、粒子色、Canvas画素はテーマの対象にしない。 */
+.preview-statistics { position:absolute; top:8px; right:8px; max-width:65%; padding:6px; background:#12121edb; color:#f7f5ff; border-radius:5px; font:11px/1.5 monospace; pointer-events:none; z-index:2; }
+.vfx-app .timeline-review,.vfx-app dialog,.vfx-app .editor-tooltip { color:var(--ui-text); background:var(--ui-panel); border-color:var(--ui-border); }
+.vfx-app .timeline-lane>span:first-child { color:var(--ui-text); }
+:root[data-theme=light] .vfx-app .timeline-lane.key-lane { background-color:#eee7f6; }
+:root[data-theme=light] .vfx-app .timeline-playhead { border-color:#6438a5; }
+:root[data-theme=light] .vfx-app .timeline-marker.selected { outline-color:#3f215f; }
+.vfx-app .settings-layout { grid-template-columns:180px minmax(0,1fr); align-items:start; }
+.vfx-app .settings-layout>aside { align-self:start; position:sticky; top:8px; }
+.vfx-app .settings-layout nav { display:flex; flex-direction:column; gap:12px; }
+.vfx-app .settings-layout a { color:var(--ui-text); }
+.vfx-app .settings-layout>section { min-width:0; overflow-wrap:anywhere; }
+.vfx-app .settings-layout table { width:100%; }
+.vfx-app .timeline-toolbar legend { color:var(--ui-text); }
+@media(max-width:900px) { .vfx-app .settings-layout { grid-template-columns:minmax(0,1fr); } .vfx-app .settings-layout>aside { position:static; } .vfx-app .settings-layout nav { flex-direction:row; flex-wrap:wrap; } }

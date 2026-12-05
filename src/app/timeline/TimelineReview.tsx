@@ -1,3 +1,5 @@
+import { useI18n } from "../editor/i18n.tsx";
+import { UiText } from "../editor/i18n.tsx";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { baseTrackValue, tracksFor } from "../../core/document/animation.ts";
 import { evaluateTrack } from "../../core/document/evaluateTrack.ts";
@@ -38,6 +40,9 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
     onSelectLayer?: (id: string) => void;
     shortcutTips?: Partial<Record<"play" | "previous" | "next", string>>;
 } = {}) {
+    const { t: uiTranslate, language } = useI18n(); // 静的なUI属性だけを表示言語に接続
+    const viewLanguage = useRef(language); viewLanguage.current = language; // 既存の再生ループを作り直さず即時切替する
+
     const [mode, setMode] = useState<Mode>("2d"); // サンプルの編集モード
     const [sessions] = useState(() => session ? { "2d": session, "3d": session } : ({
         "2d": new ProjectFileFlow(createParticleExample(), REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0"),
@@ -120,7 +125,7 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
     // 一時停止・手動シークの直後も次のRAFを待たず確定時刻を表示する。
     function publishTime() {
         const time = clock.current.time; // 再生時計の確定済み位置
-        if (readout.current) readout.current.value = String(displayTime(time, viewUnit.current, project.productionFps)) + (viewUnit.current === "seconds" ? " 秒" : " フレーム");
+        if (readout.current) readout.current.value = String(displayTime(time, viewUnit.current, project.productionFps)) + (viewUnit.current === "seconds" ? (viewLanguage.current === "en" ? " s" : " 秒") : (viewLanguage.current === "en" ? " frames" : " フレーム"));
         if (playhead.current) playhead.current.style.left = (time / project.durationUs * 100) + "%";
     }
 
@@ -276,7 +281,7 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
                 const fps = current.productionFps;
                 let value = displayTime(time, viewUnit.current, fps); // 秒またはフレームの表示値
                 if (viewUnit.current === "frames" && clock.current.playing && value > 0 && frameToTimeUs(value, fps) > time) value--;
-                if (readout.current) readout.current.value = String(value) + (viewUnit.current === "seconds" ? " 秒" : " フレーム");
+                if (readout.current) readout.current.value = String(value) + (viewUnit.current === "seconds" ? (viewLanguage.current === "en" ? " s" : " 秒") : (viewLanguage.current === "en" ? " frames" : " フレーム"));
                 if (playhead.current) playhead.current.style.left = (time / current.durationUs * 100) + "%";
                 const viewport = scroll.current; // プレイヘッドが画面外へ出たときに追従
                 if (clock.current.playing && viewport && playhead.current) {
@@ -305,43 +310,43 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
     return <div className="timeline-review" onKeyDown={(event) => {
         if (event.key === "Escape" && drag.current) clearDrag();
     }}>
-        {!panelOnly && <><h1>T08 タイムライン・キーフレーム・詳細再生</h1>
-        <p><a href="?materials-review">T07 マテリアル検証</a></p></>}
-        {!session && <label>サンプル<select aria-label="サンプル" value={mode} onChange={(event) => {
+        {!panelOnly && <><h1><UiText text="T08 タイムライン・キーフレーム・詳細再生" /></h1>
+        <p><a href="?materials-review"><UiText text="T07 マテリアル検証" /></a></p></>}
+        {!session && <label><UiText text="サンプル" /><select aria-label={uiTranslate("サンプル")} value={mode} onChange={(event) => {
             seek(0); setMode(event.currentTarget.value as Mode); selectLayer(""); selectKey(undefined); selectProperty("position");
         }}><option value="2d">2D</option><option value="3d">3D</option></select></label>}
-        {!panelOnly && <><canvas aria-label="タイムラインプレビュー" ref={canvas} />
-        <p ref={status} aria-label="描画状態" /></>}
-        <fieldset className="timeline-toolbar"><legend>再生と時間表示</legend>
-            <button title={shortcutTips?.play ?? "現在の再生ヘッドから再生します。"} onClick={() => { if (!clock.current.playing) { reanchor(); clock.current.playing = true; } }}>再生</button>
+        {!panelOnly && <><canvas aria-label={uiTranslate("タイムラインプレビュー")} ref={canvas} />
+        <p ref={status} aria-label={uiTranslate("描画状態")} /></>}
+        <fieldset className="timeline-toolbar"><legend><UiText text="再生と時間表示" /></legend>
+            <button title={shortcutTips?.play ?? "現在の再生ヘッドから再生します。"} onClick={() => { if (!clock.current.playing) { reanchor(); clock.current.playing = true; } }}><UiText text="再生" /></button>
             <button title={shortcutTips?.play ?? "現在の時刻を維持して一時停止します。"} onClick={() => {
                 reanchor(); clock.current.playing = false;
                 publishTime();
                 if (sharedTime) sharedTime.current = clock.current.time;
                 onChange?.();
-            }}>一時停止</button>
-            <button title="再生を終了し、0秒の粒子状態へ戻します。" onClick={() => seek(0)}>停止</button>
+            }}><UiText text="一時停止" /></button>
+            <button title={uiTranslate("再生を終了し、0秒の粒子状態へ戻します。")} onClick={() => seek(0)}><UiText text="停止" /></button>
             {[-1, 1].map((direction) => <button key={direction} title={direction === -1 ? shortcutTips?.previous : shortcutTips?.next} onClick={() => {
                 const frame = timeUsToFrame(clock.current.time, project.productionFps); // 現在位置に最も近い制作フレーム
                 seek(Math.min(project.durationUs, frameToTimeUs(Math.max(0, frame + direction), project.productionFps)));
-            }}>{direction < 0 ? "前のフレーム" : "次のフレーム"}</button>)}
+            }}>{uiTranslate(direction < 0 ? "前のフレーム" : "次のフレーム")}</button>)}
             <label><input type="checkbox" checked={loop} onChange={(event) => {
                 reanchor(); clock.current.loop = event.currentTarget.checked; setLoop(clock.current.loop);
-            }} />ループ</label>
-            <label>再生速度<select aria-label="再生速度" value={speed} onChange={(event) => {
+            }} /><UiText text="ループ" /></label>
+            <label><UiText text="再生速度" /><select aria-label={uiTranslate("再生速度")} value={speed} onChange={(event) => {
                 reanchor(); clock.current.speed = Number(event.currentTarget.value) as PlaybackSpeed; setSpeed(clock.current.speed);
-            }}>{PLAYBACK_SPEEDS.map((value) => <option key={value} value={value}>{value}倍</option>)}</select></label>
-            <label>表示単位<select aria-label="表示単位" value={unit} onChange={(event) => setUnit(event.currentTarget.value as Unit)}>
-                <option value="seconds">秒</option><option value="frames">フレーム</option>
+            }}>{PLAYBACK_SPEEDS.map((value) => <option key={value} value={value}>{value}<UiText text="倍" /></option>)}</select></label>
+            <label><UiText text="表示単位" /><select aria-label={uiTranslate("表示単位")} value={unit} onChange={(event) => setUnit(event.currentTarget.value as Unit)}>
+                <option value="seconds"><UiText text="秒" /></option><option value="frames"><UiText text="フレーム" /></option>
             </select></label>
-            <output ref={readout} aria-label="現在時刻" aria-live="off" />
-            <label>シーク時刻<input aria-label="シーク時刻" type="number" step="any" key={unit} defaultValue={0}
+            <output ref={readout} aria-label={uiTranslate("現在時刻")} aria-live="off" />
+            <label><UiText text="シーク時刻" /><input aria-label={uiTranslate("シーク時刻")} type="number" step="any" key={unit} defaultValue={0}
                 onKeyDown={(event) => { if (event.key === "Enter") readTime(event.currentTarget.value, seek); }} /></label>
         </fieldset>
-        <fieldset className="timeline-toolbar"><legend>タイムライン</legend>
-            <TimelineNumber label="制作FPS" value={project.productionFps} onCommit={(input) =>
+        <fieldset className="timeline-toolbar"><legend><UiText text="タイムライン" /></legend>
+            <TimelineNumber label={uiTranslate("制作FPS")} value={project.productionFps} onCommit={(input) =>
                 execute({ kind: "timeline.fps", productionFps: Number(input) })} />
-            <TimelineNumber label="制作尺" value={displayTime(project.durationUs, unit, project.productionFps)} onCommit={(input) =>
+            <TimelineNumber label={uiTranslate("制作尺")} value={displayTime(project.durationUs, unit, project.productionFps)} onCommit={(input) =>
                 readTime(input, (durationUs) => {
                     if (durationUs <= 0) { setMessage("制作尺は0より大きくしてください。"); return; }
                     const outside = project.tracks.some((item) => {
@@ -351,14 +356,14 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
                     if (outside && durationUs < project.durationUs) setPending({ kind: "duration", durationUs, project });
                     else execute({ kind: "timeline.duration", durationUs });
                 })} />
-            <label><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.currentTarget.checked)} />ドラッグをフレームにスナップ</label>
-            <button disabled={zoom <= 1} onClick={() => setZoom(zoom / 2)}>時間軸を縮小</button>
-            <button disabled={zoom >= 16} onClick={() => setZoom(zoom * 2)}>時間軸を拡大</button>
+            <label><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.currentTarget.checked)} /><UiText text="ドラッグをフレームにスナップ" /></label>
+            <button disabled={zoom <= 1} onClick={() => setZoom(zoom / 2)}><UiText text="時間軸を縮小" /></button>
+            <button disabled={zoom >= 16} onClick={() => setZoom(zoom * 2)}><UiText text="時間軸を拡大" /></button>
             <button onClick={() => { if (scroll.current && playhead.current) scroll.current.scrollLeft +=
-                playhead.current.getBoundingClientRect().left - scroll.current.getBoundingClientRect().left - scroll.current.clientWidth / 2; }}>再生位置へスクロール</button>
+                playhead.current.getBoundingClientRect().left - scroll.current.getBoundingClientRect().left - scroll.current.clientWidth / 2; }}><UiText text="再生位置へスクロール" /></button>
         </fieldset>
-        {outsideCount > 0 && <p role="note">制作尺の範囲外に {outsideCount} 個のキーがあります。編集欄から選択できます。</p>}
-        <div className="timeline-scroll" ref={scroll} aria-label="時間軸スクロール">
+        {outsideCount > 0 && <p role="note"><UiText text="制作尺の範囲外に" />{outsideCount}<UiText text="個のキーがあります。編集欄から選択できます。" /></p>}
+        <div className="timeline-scroll" ref={scroll} aria-label={uiTranslate("時間軸スクロール")}>
             <div className="timeline-grid" style={{ width: (zoom * 100) + "%" }}>
                 <div className="timeline-ruler" onPointerDown={(event) => {
                     const rect = event.currentTarget.getBoundingClientRect(); // 表示の相対位置
@@ -373,7 +378,7 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
                         {item.emissionEndUs !== undefined && marker({ kind: "end", layerId: item.id }, item.emissionEndUs, item.name + " 終了マーカー")}
                     </div>
                     {[...(tracksFor(project, item.id)?.values() ?? [])].map((row) => <div className="timeline-lane key-lane" key={row.property}>
-                        <span>{TRACK_LABELS[row.property]}</span>
+                        <span>{uiTranslate(TRACK_LABELS[row.property])}</span>
                         {row.keys.map((entry) => <span key={entry.offsetUs} className="timeline-marker-slot">
                             {marker({ kind: "key", selection: { layerId: item.id, property: row.property, offsetUs: entry.offsetUs } },
                                 item.startUs + entry.offsetUs, item.name + " " + TRACK_LABELS[row.property] + " キー " + entry.offsetUs)}
@@ -383,19 +388,19 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
                 <div className="timeline-playhead" ref={playhead} style={{ left: clock.current.time / project.durationUs * 100 + "%" }} />
             </div>
         </div>
-        {layer && <fieldset className="timeline-toolbar"><legend>レイヤーとキーの編集</legend>
-            <label>レイヤー<select aria-label="レイヤー" value={layer.id} onChange={(event) => {
+        {layer && <fieldset className="timeline-toolbar"><legend><UiText text="レイヤーとキーの編集" /></legend>
+            <label><UiText text="レイヤー" /><select aria-label={uiTranslate("レイヤー")} value={layer.id} onChange={(event) => {
                 chooseLayer(event.currentTarget.value); selectProperty("position"); selectKey(undefined);
             }}>{project.layers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            <TimelineNumber label="発生開始" value={displayTime(layer.startUs, unit, project.productionFps)} onCommit={(input) =>
+            <TimelineNumber label={uiTranslate("発生開始")} value={displayTime(layer.startUs, unit, project.productionFps)} onCommit={(input) =>
                 readTime(input, (startUs) => execute({ kind: "layer.update", layerId: layer.id, patch: { startUs } }))} />
-            {emitter && <TimelineNumber label="発生終了" value={displayTime(layer.emissionEndUs ?? project.durationUs, unit, project.productionFps)}
+            {emitter && <TimelineNumber label={uiTranslate("発生終了")} value={displayTime(layer.emissionEndUs ?? project.durationUs, unit, project.productionFps)}
                 onCommit={(input) => readTime(input, (emissionEndUs) => execute({ kind: "layer.update", layerId: layer.id, patch: { emissionEndUs } }))} />}
             {emitter && layer.emissionEndUs === undefined && <button onClick={() => execute({ kind: "layer.update", layerId: layer.id,
-                patch: { emissionEndUs: project.durationUs } })}>終端に発生終了を設定</button>}
-            <label>トラック<select aria-label="トラック" value={property} onChange={(event) => {
+                patch: { emissionEndUs: project.durationUs } })}><UiText text="終端に発生終了を設定" /></button>}
+            <label><UiText text="トラック" /><select aria-label={uiTranslate("トラック")} value={property} onChange={(event) => {
                 selectProperty(event.currentTarget.value as TrackProperty); selectKey(undefined);
-            }}>{choices.map((item) => <option key={item} value={item}>{TRACK_LABELS[item]}</option>)}</select></label>
+            }}>{choices.map((item) => <option key={item} value={item}>{uiTranslate(TRACK_LABELS[item])}</option>)}</select></label>
             <button onClick={() => {
                 const base = baseTrackValue(layer, emitter, material, property); // キーがないときの値
                 const offsetUs = clock.current.time - layer.startUs;
@@ -403,37 +408,37 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
                 if (execute({ kind: "key.add", layerId: layer.id, property, key: { offsetUs, value: evaluateTrack(track, offsetUs, base) } })) {
                     selectKey({ layerId: layer.id, property, offsetUs });
                 }
-            }}>現在時刻にキーを追加</button>
-            <label>キーを選択<select aria-label="キーを選択" value={key?.offsetUs ?? ""} onChange={(event) =>
+            }}><UiText text="現在時刻にキーを追加" /></button>
+            <label><UiText text="キーを選択" /><select aria-label={uiTranslate("キーを選択")} value={key?.offsetUs ?? ""} onChange={(event) =>
                 selectKey(event.currentTarget.value === "" ? undefined : { layerId: layer.id, property, offsetUs: Number(event.currentTarget.value) })}>
-                <option value="">未選択</option>
+                <option value=""><UiText text="未選択" /></option>
                 {track?.keys.map((entry) => <option key={entry.offsetUs} value={entry.offsetUs}>
                     {displayTime(layer.startUs + entry.offsetUs, unit, project.productionFps)}{entry.offsetUs > project.durationUs - layer.startUs ? "（範囲外）" : ""}
                 </option>)}
             </select></label>
             {key && selection && <>
-                <TimelineNumber label="キー時刻" value={displayTime(layer.startUs + key.offsetUs, unit, project.productionFps)} onCommit={(input) =>
+                <TimelineNumber label={uiTranslate("キー時刻")} value={displayTime(layer.startUs + key.offsetUs, unit, project.productionFps)} onCommit={(input) =>
                     readTime(input, (time) => changeKey(selection, { ...key, offsetUs: time - layer.startUs }))} />
                 <KeyValueFields value={key.value} onCommit={(value) => changeKey(selection, { ...key, value })} />
-                <label>次のキーまで<select aria-label="補間方式" value={key.interpolation ?? track!.interpolation}
+                <label><UiText text="次のキーまで" /><select aria-label={uiTranslate("補間方式")} value={key.interpolation ?? track!.interpolation}
                     onChange={(event) => changeKey(selection, { ...key, interpolation: event.currentTarget.value === "step" ? "step" : "linear" })}>
                     <option value="linear">Linear</option><option value="step">Step</option>
                 </select></label>
-                <button onClick={() => { if (execute({ kind: "key.remove", ...selection })) selectKey(undefined); }}>キーを削除</button>
+                <button onClick={() => { if (execute({ kind: "key.remove", ...selection })) selectKey(undefined); }}><UiText text="キーを削除" /></button>
             </>}
         </fieldset>}
         <p role="alert">{message}</p>
         {!embedded && <VcrReview key={mode} session={flow} onChange={() => refresh((value) => value + 1)} />}
-        {pending?.kind === "move" && <TimelineDialog label="移動先にキーがあります" onCancel={() => setPending(undefined)}>
-            <p>移動先のキーを置き換えますか。</p><button onClick={() => {
+        {pending?.kind === "move" && <TimelineDialog label={uiTranslate("移動先にキーがあります")} onCancel={() => setPending(undefined)}>
+            <p><UiText text="移動先のキーを置き換えますか。" /></p><button onClick={() => {
                 setPending(undefined);
                 if (pending.project === flow.history.snapshot.project && execute({ ...pending.command, overwrite: true })) {
                     selectKey({ ...pending.command, offsetUs: pending.command.key.offsetUs });
                 }
-            }}>上書きする</button>
+            }}><UiText text="上書きする" /></button>
         </TimelineDialog>}
-        {pending?.kind === "duration" && <TimelineDialog label="制作尺外のキーがあります" onCancel={() => setPending(undefined)}>
-            <p>新しい制作尺の範囲外にあるキーをどうしますか。</p>
+        {pending?.kind === "duration" && <TimelineDialog label={uiTranslate("制作尺外のキーがあります")} onCancel={() => setPending(undefined)}>
+            <p><UiText text="新しい制作尺の範囲外にあるキーをどうしますか。" /></p>
             {(["keep", "delete"] as const).map((outside) => <button key={outside} onClick={() => {
                 setPending(undefined);
                 if (pending.project === flow.history.snapshot.project) execute({ kind: "timeline.duration", durationUs: pending.durationUs, outside });

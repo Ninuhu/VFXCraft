@@ -4,6 +4,8 @@ import { readVcr, REVIEW_VCR_LIMITS, writeVcr, type VerifyImage } from "../../co
 export type RecoveryEntry = { id: string; name: string; savedAt: number; archive: Blob;
     projectId?: string; mode?: "2d" | "3d"; sessionId?: string; sequence?: number };
 export type RecoveryListing = { entries: RecoveryEntry[]; invalidCount: number };
+export type InvalidRecoveryEntry = { store: "snapshots" | "generations"; key: IDBValidKey; stamp: string; bytes: number | null };
+export type RecoveryManagementListing = RecoveryListing & { invalidEntries: InvalidRecoveryEntry[] };
 const DATABASE = "vfxcraft-project-recovery"; // T01検証用DBと分離する
 const LEGACY_STORE = "snapshots"; // T10の候補を削除・上書きせず読む
 const STORE = "generations"; // タブ・世代ごとに独立した完成済みアーカイブ
@@ -94,25 +96,123 @@ export async function storeRecovery(entry: RecoveryEntry): Promise<void> {
 }
 
 ////////////////////
-// 古い候補も保護して読み出す。メタデータ破損数を返し、利用者へ警告できるようにする。
-export async function listRecoveryReport(): Promise<RecoveryListing> {
+// 管理対象ストアと主キーを同じreadonlyトランザクションで読み、文書本体は展開しない。
+async function recoveryRecords(): Promise<{ store: InvalidRecoveryEntry["store"]; key: IDBValidKey; value: unknown }[]> {
     const db = await openDatabase(); // 一覧はアーカイブを展開しない
     try {
-        const records = await new Promise<unknown[]>((resolve, reject) => {
+        return await new Promise<{ store: InvalidRecoveryEntry["store"]; key: IDBValidKey; value: unknown }[]>((resolve, reject) => {
             const transaction = db.transaction([LEGACY_STORE, STORE], "readonly"); // 同じ時点の二ストア
             const legacy = transaction.objectStore(LEGACY_STORE).getAll(), current = transaction.objectStore(STORE).getAll(); // v1互換
-            transaction.oncomplete = () => resolve([...(legacy.result as unknown[]), ...(current.result as unknown[])]);
+            const legacyKeys = transaction.objectStore(LEGACY_STORE).getAllKeys(), currentKeys = transaction.objectStore(STORE).getAllKeys(); // getAllと同じ主キー順
+            transaction.oncomplete = () => resolve([
+                ...(legacy.result as unknown[]).map((value, index) => ({ store: LEGACY_STORE as InvalidRecoveryEntry["store"], key: legacyKeys.result[index]!, value })),
+                ...(current.result as unknown[]).map((value, index) => ({ store: STORE as InvalidRecoveryEntry["store"], key: currentKeys.result[index]!, value })),
+            ]);
             transaction.onabort = () => reject(transaction.error ?? new Error("復元候補の読込を中断しました。"));
             transaction.onerror = () => reject(transaction.error);
         });
-        const entries = records.filter(isRecoveryEntry); // 不正レコードは削除せず一覧から隔離
-        entries.sort((a, b) => b.savedAt - a.savedAt
-            || (a.sessionId === b.sessionId ? (b.sequence ?? 0) - (a.sequence ?? 0) : 0)
-            || a.id.localeCompare(b.id)); // 同じ日時でも同一タブの後続世代を先にする
-        return { entries, invalidCount: records.length - entries.length };
     } finally { db.close(); }
+}
+
+////////////////////
+// 破損したメタデータの変更だけを照合する。Blob全量・任意の入れ子・秘密をUIへ展開しない。
+function invalidRecoveryStamp(value: unknown): string {
+    if (!value || typeof value !== "object") return typeof value;
+    const data = value as Record<string, unknown>; // IndexedDBからの外部入力
+    const scalar = (item: unknown) => typeof item === "string" ? ["string", item.length, item.slice(0, 256), item.slice(-256)]
+        : typeof item === "number" ? ["number", String(item)] : [typeof item]; // 非有限値も区別する
+    return JSON.stringify([Object.keys(data).length, ...["name", "savedAt", "projectId", "sessionId", "sequence", "mode"].map((key) => scalar(data[key])),
+        data.archive instanceof Blob ? ["blob", data.archive.size, data.archive.type] : scalar(data.archive)]);
+}
+
+////////////////////
+// 正常メタデータと破損メタデータの削除対象を分離し、未知の本文は表示しない。
+export async function listRecoveryManagement(): Promise<RecoveryManagementListing> {
+    const records = await recoveryRecords(), entries = records.map((record) => record.value).filter(isRecoveryEntry); // 正常性は既存検証を再利用
+    entries.sort((a, b) => b.savedAt - a.savedAt || (a.sessionId === b.sessionId ? (b.sequence ?? 0) - (a.sequence ?? 0) : 0) || a.id.localeCompare(b.id));
+    const invalidEntries = records.filter((record) => !isRecoveryEntry(record.value)).map((record) => ({ store: record.store, key: record.key, stamp: invalidRecoveryStamp(record.value),
+        bytes: record.value && typeof record.value === "object" && "archive" in record.value && record.value.archive instanceof Blob ? record.value.archive.size : null }));
+    return { entries, invalidEntries, invalidCount: invalidEntries.length };
+}
+
+////////////////////
+// 既存呼出元の一覧APIと、破損レコードを自動削除しない挙動を維持する。
+export async function listRecoveryReport(): Promise<RecoveryListing> {
+    const result = await listRecoveryManagement(); return { entries: result.entries, invalidCount: result.invalidCount };
 }
 
 ////////////////////
 // 既存の一覧利用者向けAPIを維持する。
 export async function listRecovery(): Promise<RecoveryEntry[]> { return (await listRecoveryReport()).entries; }
+
+export type RecoveryGroup = { projectId: string; entries: RecoveryEntry[]; bytes: number; overLimit: number };
+////////////////////
+// 上限は削除命令ではなく警告にだけ使う。旧候補は個別IDで区別する。
+export function groupRecovery(entries: readonly RecoveryEntry[], limit: number): RecoveryGroup[] {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10000) throw new Error("復元候補の警告件数が不正です。");
+    const groups = new Map<string, RecoveryEntry[]>(); // 同じプロジェクトの複数タブ・世代をまとめる
+    for (const entry of entries) {
+        const key = entry.projectId ?? entry.id; // 旧版はプロジェクトIDを候補IDに保持
+        const group = groups.get(key) ?? []; group.push(entry); groups.set(key, group);
+    }
+    return [...groups].map(([projectId, items]) => {
+        const sorted = [...items].sort((a, b) => b.savedAt - a.savedAt || (b.sequence ?? 0) - (a.sequence ?? 0) || a.id.localeCompare(b.id)); // 入力順を変更しない
+        return { projectId, entries: sorted, bytes: sorted.reduce((sum, entry) => sum + entry.archive.size, 0), overLimit: Math.max(0, sorted.length - limit) };
+    });
+}
+
+////////////////////
+// 明示確認された世代だけを一つのトランザクションで削除する。他のプロジェクト・DBは触らない。
+export async function deleteRecoveryEntries(entries: readonly RecoveryEntry[]): Promise<void> {
+    if (entries.length === 0) return;
+    if (entries.some((entry) => !isRecoveryEntry(entry))) throw new Error("削除する復元候補が不正です。");
+    const db = await openDatabase(); // 接続の所有者は本操作
+    try {
+        await new Promise<void>((resolve, reject) => {
+            const transaction = db.transaction([LEGACY_STORE, STORE], "readwrite"); // 途中の失敗は全削除をロールバック
+            for (const entry of entries) {
+                for (const storeName of [LEGACY_STORE, STORE]) {
+                    const store = transaction.objectStore(storeName), request = store.get(entry.id); // 旧・新ストアの同一IDは内容照合して保護
+                    request.onsuccess = () => {
+                        const current: unknown = request.result; // 一覧取得後に置換された旧世代を削除しない
+                        if (current === undefined) return;
+                        if (!isRecoveryEntry(current) || current.savedAt !== entry.savedAt || current.archive.size !== entry.archive.size
+                            || current.projectId !== entry.projectId || current.sessionId !== entry.sessionId || current.sequence !== entry.sequence) {
+                            transaction.abort(); return;
+                        }
+                        store.delete(entry.id);
+                    };
+                }
+            }
+            transaction.oncomplete = () => resolve();
+            transaction.onabort = () => reject(transaction.error ?? new Error("復元候補が変更されたため削除を中止しました。一覧を再読込してください。"));
+            transaction.onerror = () => reject(transaction.error ?? new Error("復元候補を削除できませんでした。"));
+        });
+    } finally { db.close(); }
+}
+
+////////////////////
+// 破損候補の明示削除。現在正常になった記録や、確認後に情報が変わった記録は絶対に削除しない。
+export async function deleteInvalidRecoveryEntries(entries: readonly InvalidRecoveryEntry[]): Promise<void> {
+    if (!entries.length) return;
+    if (entries.some((entry) => ![LEGACY_STORE, STORE].includes(entry.store) || typeof entry.stamp !== "string")) throw new Error("削除対象が不正です。");
+    for (const entry of entries) indexedDB.cmp(entry.key, entry.key); // 無効キーは書込トランザクションの開始前に拒否する
+    const db = await openDatabase(); // このDBの二ストア以外へはアクセスしない
+    try {
+        await new Promise<void>((resolve, reject) => {
+            const transaction = db.transaction([LEGACY_STORE, STORE], "readwrite"); // 一部だけの削除は残さない
+            for (const entry of entries) {
+                const store = transaction.objectStore(entry.store), request = store.get(entry.key);
+                request.onsuccess = () => {
+                    const current: unknown = request.result;
+                    if (current === undefined) return;
+                    if (isRecoveryEntry(current) || invalidRecoveryStamp(current) !== entry.stamp) { transaction.abort(); return; }
+                    store.delete(entry.key);
+                };
+            }
+            transaction.oncomplete = () => resolve();
+            transaction.onabort = () => reject(transaction.error ?? new Error("候補が変更されたため削除を中止しました。"));
+            transaction.onerror = () => reject(transaction.error ?? new Error("破損候補を削除できませんでした。"));
+        });
+    } finally { db.close(); }
+}

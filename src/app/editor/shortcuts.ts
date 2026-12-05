@@ -25,7 +25,7 @@ export function shortcutKey(event: { key: string; ctrlKey: boolean; altKey: bool
 ////////////////////
 // 明確にブラウザ・OSへ委ねるキーは登録拒否する。その他の競合も保証しない。
 export function canAssignShortcut(key: string): boolean {
-    return /^(?:(?:Ctrl|Alt|Shift)\+)*(?:[A-Z0-9]|F[1-9][0-2]?|Space|Delete|ArrowLeft|ArrowRight)$/.test(key)
+    return /^(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Space|Delete|ArrowLeft|ArrowRight)$/.test(key)
         && !["Alt+F4", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+L", "Ctrl+R", "F5", "F11", "F12"].includes(key);
 }
 

@@ -1,3 +1,4 @@
+import { UiText } from "./i18n.tsx";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { Mode } from "../../core/document/model.ts";
 import { advancePlaybackClock, timeUsToFrame, type PlaybackClock } from "../../core/document/playback.ts";
@@ -14,7 +15,7 @@ import { newEditorProject, type ProjectTemplate } from "./projectFactory.ts";
 import { EMPTY_SELECTION, firstLayerSelection, pruneSelection, type LayerSelection } from "./selection.ts";
 import { DEFAULT_LAYOUT, parseLayout, PANEL_IDS } from "./preferences.ts";
 import { ACTION_LABELS, parseShortcuts, shortcutKey, type ShortcutAction } from "./shortcuts.ts";
-import { listRecoveryReport, readRecovery, type RecoveryEntry } from "./recovery.ts";
+import { groupRecovery, listRecoveryReport, readRecovery, type RecoveryEntry } from "./recovery.ts";
 import { AutosaveController, type AutosaveState } from "./autosave.ts";
 import { persistenceErrorMessage } from "./persistenceErrors.ts";
 import { HierarchyPanel } from "./HierarchyPanel.tsx";
@@ -27,8 +28,13 @@ import { EditorTooltips } from "./EditorTooltips.tsx";
 import { groupLayerCommand, ungroupLayerCommand } from "./grouping.ts";
 import { layerValuesAt } from "../../core/document/animation.ts";
 import { propertyCommand } from "./propertyEditing.ts";
-import { HelpScreen } from "./AuxiliaryScreens.tsx";
+import { HelpCenter } from "./HelpCenter.tsx";
+import { LanguageContext, translateUi } from "./i18n.tsx";
 import "./editor.css";
+import "./productTheme.css";
+import { defaultProductSettings, exportProductSettings, PRODUCT_SETTINGS_KEY, readProductSettings, resolveTheme } from "./productSettings.ts";
+import { safeNotice } from "./notices.ts";
+import { PanelErrorBoundary } from "./PanelErrorBoundary.tsx";
 
 const TimelineReview = lazy(() => import("../timeline/TimelineReview.tsx").then((module) => ({ default: module.TimelineReview }))); // ホームでは時間編集UIを構築しない
 const PreviewPanel = lazy(() => import("./PreviewPanel.tsx").then((module) => ({ default: module.PreviewPanel }))); // GPU依存をホーム起動から外す
@@ -36,8 +42,9 @@ const TemplatePreview = lazy(() => import("./TemplatePreview.tsx").then((module)
 const AssetsScreen = lazy(() => import("../assets/AssetsScreen.tsx").then((module) => ({ default: module.AssetsScreen }))); // 素材編集は使用画面で読み込む
 const PresetsScreen = lazy(() => import("../presets/PresetsScreen.tsx").then((module) => ({ default: module.PresetsScreen }))); // LibraryのGPU・カタログをホーム起動から分離
 const ExportScreen = lazy(() => import("../export/ExportScreen.tsx").then((module) => ({ default: module.ExportScreen }))); // 出力ジョブは必要な画面でだけ読み込む
+const AiAssistantPanel = lazy(() => import("./AiAssistantPanel.tsx").then((module) => ({ default: module.AiAssistantPanel }))); // 任意の外部サービスは専用画面でだけ読み込む
 
-type Screen = "home" | "new" | "editor" | "presets" | "assets" | "export" | "settings" | "help";
+type Screen = "home" | "new" | "editor" | "presets" | "assets" | "export" | "settings" | "help" | "ai";
 type Prompt = { title: string; choices: readonly string[]; resolve: (answer: number) => void };
 const NAVIGATION: readonly [Screen, string][] = [["home", "ホーム"], ["new", "新規作成"], ["editor", "エディタ"], ["presets", "プリセットLibrary"], ["assets", "素材管理"], ["export", "エクスポート"], ["settings", "設定"], ["help", "ヘルプ"]];
 
@@ -50,6 +57,16 @@ function stored(key: string): unknown {
 ////////////////////
 // 正式UIの画面遷移と一つの編集セッションだけを所有し、処理は既存の公開APIへ渡す。
 export function EditorApp() {
+    const [productSettings, setProductSettings] = useState(() => {
+        try { return readProductSettings(localStorage, navigator.language); } catch { return defaultProductSettings(navigator.language); }
+    }); // localStorage自体へのアクセス拒否も安全な既定値で起動する
+    const lastSettings = useRef(productSettings); // 破損/将来版の保存値を初回起動だけで上書きしない
+    const aiSessionKey = useRef(""); // セッションメモリのみ。設定・文書・復元データには書き出さない
+    const currentLanguage = useRef(productSettings.language); currentLanguage.current = productSettings.language; // 安定したエラー通知関数から現在言語を参照
+    const currentSettings = useRef(productSettings); currentSettings.current = productSettings; // 保存完了時に最新の警告しきい値を使う
+    const recoveryWarnings = useRef(new Map<string, { count: number; at: number }>()); // 同じ超過を繰り返し通知しない
+    const [recoveryWarning, setRecoveryWarning] = useState<{ count: number; limit: number } | null>(null); // 通知は文書や復元候補を変更しない
+    const t = (text: string) => translateUi(text, productSettings.language); // 静的なUI文言だけを翻訳
     const [flow, setFlow] = useState(() => new ProjectFileFlow(newEditorProject("2d", "empty", "新しいエフェクト"), REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0")); // 単一プロジェクト
     const [hasProject, setHasProject] = useState(false), [screen, setScreen] = useState<Screen>("home"); // 初期画面は未作成
     const [selection, setSelection] = useState<LayerSelection>(EMPTY_SELECTION); // 選択は保存しない
@@ -64,9 +81,11 @@ export function EditorApp() {
         }
         return result;
     }); // 2Dと3Dを区別
-    const [tool, setTool] = useState<EditorContextValue["tool"]>("select"), [light, setLight] = useState(false); // 描画品質はプロジェクトに含めない
+    const [tool, setTool] = useState<EditorContextValue["tool"]>("select"); // 一時的な編集ツール
+    const light = productSettings.lightPreview, setLight = (value: boolean) => setProductSettings((current) => ({ ...current, lightPreview: value })); // 描画品質は共通設定だけに保持
     const [download, setDownload] = useState(!canOverwrite), [busy, setBusy] = useState(false); // ファイル操作の排他
     const [message, setMessage] = useState(""), [prompt, setPrompt] = useState<Prompt | null>(null); // 失敗理由と安全な確認
+    const [noticeDetails, setNoticeDetails] = useState<{ message: string; details: string; localized: { ja: string; en: string } } | null>(null); // コピー内容は安全なコードだけ
     const [mode, setMode] = useState<Mode>("2d"), [template, setTemplate] = useState<ProjectTemplate>("basic"), [name, setName] = useState("新しいエフェクト"); // 新規作成フォーム
     const [candidates, setCandidates] = useState<RecoveryEntry[]>([]); // 選択するまで展開しない復元候補
     const [autosaveState, setAutosaveState] = useState<AutosaveState>("waiting"); // 明示保存と区別する状態
@@ -78,10 +97,22 @@ export function EditorApp() {
     live.current = flow;
     const project = flow.history.preview; // 確定前の有効な候補も正式UIへ表示
     const refresh = useCallback(() => setTick((value) => value + 1), []); // 毎フレームのReact更新には使わない
-    const report = useCallback((error: unknown) => setMessage(String(error)), []); // 例外を成功扱いにしない
+    const report = useCallback((error: unknown) => {
+        const ja = safeNotice(error, "ja"), en = safeNotice(error, "en"), notice = currentLanguage.current === "ja" ? ja : en; // 例外を保存せず両言語の安全な表示だけを保持
+        setMessage(notice.message); setNoticeDetails({ ...notice, localized: { ja: ja.message, en: en.message } });
+    }, []); // 外部例外をそのまま表示しない
+    useEffect(() => {
+        try { if (lastSettings.current !== productSettings) { localStorage.setItem(PRODUCT_SETTINGS_KEY, exportProductSettings(productSettings)); lastSettings.current = productSettings; } }
+        catch { report("共通設定を保存できません。今回の操作は継続できますが、再起動後には復元できない可能性があります。"); }
+        document.documentElement.lang = productSettings.language;
+        const media = matchMedia("(prefers-color-scheme: dark)"); // 明示テーマはOS変更より優先
+        const applyTheme = () => { document.documentElement.dataset.theme = resolveTheme(productSettings.theme, media.matches); };
+        applyTheme(); media.addEventListener("change", applyTheme);
+        return () => media.removeEventListener("change", applyTheme);
+    }, [productSettings, report]);
     const confirm = useCallback((title: string, choices: readonly string[]) => new Promise<number>((resolve) => {
         if (promptRef.current) { resolve(-1); return; }
-        const next = { title, choices, resolve }; // 二重ダイアログを拒否する
+        const next = { title: translateUi(title, currentLanguage.current), choices: choices.map((choice) => translateUi(choice, currentLanguage.current)), resolve }; // 二重ダイアログを拒否する
         promptRef.current = next; setPrompt(next);
     }), []);
 
@@ -153,6 +184,15 @@ export function EditorApp() {
     // ファイルピッカーはユーザー操作から直接開始し、非対応時だけ入力要素を使う。
     function openPicker() { if (canPickOpen) void run(async () => { const chosen = await pickProject(); await open(chosen.file, chosen.target); }); else fileInput.current?.click(); }
     ////////////////////
+    // ホームと管理画面は同じ復元経路を使う。検証が完了するまで現在文書を置き換えない。
+    async function restoreCandidate(entry: RecoveryEntry) {
+        const data = await readRecovery(entry, verifyBrowserImage); // 破損検証を破棄確認より先に行う
+        if (!await mayReplace()) return;
+        const next = new ProjectFileFlow(data.project, REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0"); // 復元は明示保存済みとみなさない
+        for (const [id, image] of data.images) next.rememberImage(id, image);
+        replace(next);
+    }
+    ////////////////////
     // 利用者共通設定をプロジェクトの保存・履歴と分離して保持する。
     useEffect(() => {
         try { localStorage.setItem("vfxcraft.editor.layout", JSON.stringify(layout)); localStorage.setItem("vfxcraft.editor.shortcuts", JSON.stringify(shortcuts)); localStorage.setItem("vfxcraft.editor.positionSnap", JSON.stringify(intervals)); }
@@ -191,11 +231,24 @@ export function EditorApp() {
     useEffect(() => {
         const controller = new AutosaveController(flow, verifyBrowserImage, { onState: (state, error) => {
             setAutosaveState(state); if (error) report(persistenceErrorMessage(error));
+            if (state === "saved") void listRecoveryReport().then((result) => {
+                if (live.current !== flow) return;
+                const limit = currentSettings.current.recoveryLimit, group = groupRecovery(result.entries, limit).find((item) => item.projectId === flow.history.snapshot.project.id);
+                if (!group?.overLimit) return;
+                const marker = `${group.projectId}:${limit}`, previous = recoveryWarnings.current.get(marker), now = Date.now(); // しきい値変更は新しい通知条件
+                if (previous && (group.entries.length < previous.count * 2 || now - previous.at < 60000)) return;
+                recoveryWarnings.current.set(marker, { count: group.entries.length, at: now });
+                setRecoveryWarning({ count: group.entries.length, limit });
+            }).catch(report);
         } }); // 効果ごとに生成しStrictModeの再マウントにも対応
         autosave.current = controller;
         return () => { controller.dispose(); if (autosave.current === controller) autosave.current = null; };
     }, [flow, report]);
     useEffect(() => { if (hasProject) autosave.current?.observe(); }, [flow, tick, hasProject]);
+    useEffect(() => {
+        autosave.current?.configure(productSettings.autosaveEnabled, productSettings.autosaveDelayMs);
+        if (hasProject) autosave.current?.observe();
+    }, [flow, hasProject, productSettings.autosaveEnabled, productSettings.autosaveDelayMs]);
 
     ////////////////////
     // メニューとショートカットが同じ操作を呼ぶ。複数選択でも対象はアクティブ層一つ。
@@ -235,11 +288,12 @@ export function EditorApp() {
         }
         if (id === "ungroup" && active.content.kind === "group") execute(ungroupLayerCommand(project, active.id, time.current));
     }
-    const tip = (id: ShortcutAction, description: string) => ACTION_LABELS[id] + "：" + description + (shortcuts[id].length ? "（" + shortcuts[id].join(" / ") + "）" : "（未割当）"); // 表示は現在の割当
-    const context: EditorContextValue = { flow, time, selection, setSelection, refresh, execute, report, autoKey, space, snap, interval: intervals[project.mode], tool, light, shortcuts, tip, confirm };
+    const tip = (id: ShortcutAction, description: string) => t(ACTION_LABELS[id]) + ": " + t(description) + (shortcuts[id].length ? " (" + shortcuts[id].join(" / ") + ")" : " (—)"); // 表示は現在の割当
+    const context: EditorContextValue = { flow, time, selection, setSelection, refresh, execute, report, autoKey, space, snap, interval: intervals[project.mode], tool, light, shortcuts, tip, confirm,
+        language: productSettings.language, statistics: productSettings.statistics };
     const active = project.layers.find((item) => item.id === selection.active); // 名前変更の対象
 
-    return <EditorContext value={context}><div className={"vfx-app " + (screen === "editor" ? "is-editor" : "")} tabIndex={-1} onKeyDown={(event) => {
+    return <LanguageContext value={productSettings.language}><EditorContext value={context}><div className={"vfx-app " + (screen === "editor" ? "is-editor" : "")} tabIndex={-1} onKeyDown={(event) => {
         if (event.nativeEvent.isComposing || event.keyCode === 229 || prompt || busy || screen === "settings") return;
         const target = event.target as HTMLElement; // 入力中はブラウザ標準の編集を保護
         if (target.closest("input,textarea,select,[contenteditable=true],dialog")) return;
@@ -248,72 +302,79 @@ export function EditorApp() {
         event.preventDefault(); action(id);
     }}>
         <header className="app-topbar"><a className="brand" href="#home" onClick={(event) => { event.preventDefault(); setScreen("home"); }}>✦ VFXCraft</a>
-            <strong>{screen === "editor" ? project.mode.toUpperCase() + "エディタ" : "2D / 3D エフェクト制作ツール"}</strong>
-            {screen === "editor" && <><details className="app-menu"><summary>ファイル</summary>{(["new", "open", "save", "saveAs"] as ShortcutAction[]).map((id) => <button key={id} title={tip(id, "プロジェクトのファイル操作")} disabled={busy} onClick={() => action(id)}>{ACTION_LABELS[id]}</button>)}</details>
-                <details className="app-menu"><summary>編集</summary>{(["undo", "redo", "duplicate", "group", "ungroup", "delete", "rename"] as ShortcutAction[]).map((id) => <button key={id} title={tip(id, "アクティブレイヤーを操作")} onClick={() => action(id)}>{ACTION_LABELS[id]}</button>)}</details>
-                <details className="app-menu"><summary>表示</summary>{PANEL_IDS.map((id) => <button key={id} onClick={() => setLayout({ ...layout, [id]: { ...layout[id], visible: !layout[id].visible } })}>{layout[id].visible ? "✓ " : ""}{PANEL_LABELS[id]}</button>)}<button onClick={() => setLayout(structuredClone(DEFAULT_LAYOUT))}>初期配置に戻す</button></details></>}
+            <strong>{screen === "editor" ? project.mode.toUpperCase() + t("エディタ") : t("2D / 3D エフェクト制作ツール")}</strong>
+            {screen === "editor" && <><details className="app-menu"><summary><UiText text="ファイル" /></summary>{(["new", "open", "save", "saveAs"] as ShortcutAction[]).map((id) => <button key={id} title={tip(id, "プロジェクトのファイル操作")} disabled={busy} onClick={() => action(id)}>{t(ACTION_LABELS[id])}</button>)}</details>
+                <details className="app-menu"><summary><UiText text="編集" /></summary>{(["undo", "redo", "duplicate", "group", "ungroup", "delete", "rename"] as ShortcutAction[]).map((id) => <button key={id} title={tip(id, "アクティブレイヤーを操作")} onClick={() => action(id)}>{t(ACTION_LABELS[id])}</button>)}</details>
+                <details className="app-menu"><summary><UiText text="表示" /></summary>{PANEL_IDS.map((id) => <button key={id} onClick={() => setLayout({ ...layout, [id]: { ...layout[id], visible: !layout[id].visible } })}>{layout[id].visible ? "✓ " : ""}{t(PANEL_LABELS[id])}</button>)}<button onClick={() => setLayout(structuredClone(DEFAULT_LAYOUT))}><UiText text="初期配置に戻す" /></button></details></>}
             <span className="top-spacer" /><button title={tip("undo", "直前の編集を取り消す")} disabled={!flow.history.canUndo} onClick={() => action("undo")}>↶ Undo</button>
             <button title={tip("redo", "取り消した編集をやり直す")} disabled={!flow.history.canRedo} onClick={() => action("redo")}>↷ Redo</button>
-            <button className="primary" title={tip("save", "現在のプロジェクトを保存")} disabled={busy || !hasProject} onClick={() => action("save")}>保存</button>
-            {hasProject && <div className="editor-actions" aria-live="polite"><span data-testid="autosave-state">{busy ? "ファイル処理中… ／ " : ""}{({ waiting: "自動保存待機中", saving: "自動保存中…", saved: "ブラウザ内に自動保存済み", failed: "自動保存失敗" })[autosaveState]}</span>
-                {autosaveState === "failed" && <button onClick={() => void autosave.current?.flush().catch(() => {})}>自動保存を再試行</button>}</div>}
+            <button className="primary" title={tip("save", "現在のプロジェクトを保存")} disabled={busy || !hasProject} onClick={() => action("save")}><UiText text="保存" /></button>
+            {hasProject && <div className="editor-actions" aria-live="polite"><span data-testid="autosave-state">{busy ? (productSettings.language === "en" ? "File operation… / " : "ファイル処理中… ／ ") : ""}{!productSettings.autosaveEnabled ? (productSettings.language === "en" ? "Autosave off" : "自動保存OFF") : t(({ waiting: "自動保存待機中", saving: "自動保存中…", saved: "ブラウザ内に自動保存済み", failed: "自動保存失敗" })[autosaveState])}</span>
+                {productSettings.autosaveEnabled && autosaveState === "failed" && <button onClick={() => void autosave.current?.flush().catch(() => {})}><UiText text="自動保存を再試行" /></button>}</div>}
         </header>
-        <input hidden ref={fileInput} aria-label="プロジェクトファイル" type="file" accept=".vcr" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void run(() => open(file)); }} />
-        {screen !== "editor" && <nav className="app-sidebar" aria-label="メインナビゲーション">{NAVIGATION.map(([id, label]) => <button key={id} className={screen === id ? "active" : ""} disabled={id === "editor" && !hasProject} onClick={() => setScreen(id)}>{label}</button>)}</nav>}
-        {message && <div role="status" className="app-notice">{message}<button onClick={() => setMessage("")}>閉じる</button></div>}
-        {screen === "editor" ? <><div className="editor-toolbar"><button onClick={() => setScreen("home")}>⌂ ホーム</button><span>{project.name}{flow.history.isSaved ? "" : " *"}</span>
-            {(["select", "move", "rotate", "scale"] as const).map((id) => <button key={id} className={tool === id ? "active" : ""} title={tip(id, "Transformギズモの操作モード")} onClick={() => setTool(id)}>{ACTION_LABELS[id]}</button>)}
+        <input hidden ref={fileInput} aria-label={t("プロジェクトファイル")} type="file" accept=".vcr" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void run(() => open(file)); }} />
+        {screen !== "editor" && <nav className="app-sidebar" aria-label={t("メインナビゲーション")}>{NAVIGATION.map(([id, label]) => <button key={id} className={screen === id ? "active" : ""} disabled={id === "editor" && !hasProject} onClick={() => setScreen(id)}>{t(label)}</button>)}
+            <button disabled={!hasProject} onClick={() => setScreen("ai")}>{productSettings.language === "en" ? "AI proposals" : "AI提案"}</button></nav>}
+        {message && <div role="status" className="app-notice">{noticeDetails?.message === message ? noticeDetails.localized[productSettings.language] : t(message)}
+            {noticeDetails?.message === message && <details><summary>{productSettings.language === "en" ? "Technical details (sanitized)" : "技術詳細（機密情報を除外）"}</summary><pre>{noticeDetails.details}</pre>
+                <button onClick={() => void navigator.clipboard.writeText(noticeDetails.details).catch(report)}>{productSettings.language === "en" ? "Copy details" : "詳細をコピー"}</button></details>}
+            <button onClick={() => setMessage("")}><UiText text="閉じる" /></button></div>}
+        {!message && recoveryWarning && <div role="status" className="app-notice">
+            {productSettings.language === "en" ? `Recovery generations: ${recoveryWarning.count}, warning threshold: ${recoveryWarning.limit}. All generations are retained.` : `復元候補が${recoveryWarning.count}件あります（警告件数${recoveryWarning.limit}件）。すべて保持しています。`}
+            <button onClick={() => { setScreen("settings"); setRecoveryWarning(null); }}>{productSettings.language === "en" ? "Manage recovery data" : "復元データを整理"}</button>
+            <button onClick={() => setRecoveryWarning(null)}>{productSettings.language === "en" ? "Keep all" : "すべて保持して続行"}</button></div>}
+        {screen === "editor" ? <><div className="editor-toolbar"><button onClick={() => setScreen("home")}><UiText text="⌂ ホーム" /></button><span>{project.name}{flow.history.isSaved ? "" : " *"}</span>
+            {(["select", "move", "rotate", "scale"] as const).map((id) => <button key={id} className={tool === id ? "active" : ""} title={tip(id, "Transformギズモの操作モード")} onClick={() => setTool(id)}>{t(ACTION_LABELS[id])}</button>)}
             <button title={tip("space", "編集座標軸。粒子のSimulation Spaceとは別です")} onClick={() => action("space")}>{space === "world" ? "World" : "Parent Local"}</button>
-            <label title={tip("snap", "位置を指定間隔に揃えます。2Dと3Dの間隔は別です")}><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} />位置スナップ</label>
-            <label>間隔<input aria-label="位置スナップ間隔" type="number" min={0.000001} max={1e9} step="any" value={intervals[project.mode]} onChange={(event) => { const value = event.target.valueAsNumber; if (Number.isFinite(value) && value >= 1e-6 && value <= 1e9) setIntervals({ ...intervals, [project.mode]: value }); }} /></label>
-            <button onClick={() => action("reset")} title={tip("reset", "固定の初期視点へ戻す")}>視点リセット</button><button onClick={() => action("frame")} title={tip("frame", "現在時刻のエフェクトを画面内へ収める")}>全体表示</button>
-            <label title="ONではアニメーション対応項目を現在時刻のキーへ登録。OFFでは基本値を変更。"><input type="checkbox" checked={autoKey} onChange={(event) => setAutoKey(event.target.checked)} />Auto Key</label>
-            <label><input type="checkbox" checked={light} onChange={(event) => setLight(event.target.checked)} />軽量プレビュー</label>
-            <button onClick={() => setScreen("settings")}>設定</button>
+            <label title={tip("snap", "位置を指定間隔に揃えます。2Dと3Dの間隔は別です")}><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /><UiText text="位置スナップ" /></label>
+            <label><UiText text="間隔" /><input aria-label={t("位置スナップ間隔")} type="number" min={0.000001} max={1e9} step="any" value={intervals[project.mode]} onChange={(event) => { const value = event.target.valueAsNumber; if (Number.isFinite(value) && value >= 1e-6 && value <= 1e9) setIntervals({ ...intervals, [project.mode]: value }); }} /></label>
+            <button onClick={() => action("reset")} title={tip("reset", "固定の初期視点へ戻す")}><UiText text="視点リセット" /></button><button onClick={() => action("frame")} title={tip("frame", "現在時刻のエフェクトを画面内へ収める")}><UiText text="全体表示" /></button>
+            <label title={t("ONではアニメーション対応項目を現在時刻のキーへ登録。OFFでは基本値を変更。")}><input type="checkbox" checked={autoKey} onChange={(event) => setAutoKey(event.target.checked)} />Auto Key</label>
+            <label><input type="checkbox" checked={light} onChange={(event) => setLight(event.target.checked)} /><UiText text="軽量プレビュー" /></label>
+            <button onClick={() => setScreen("settings")}><UiText text="設定" /></button>
         </div>
-        <Suspense fallback={<p>編集パネルを読み込み中…</p>}><Workspace layout={layout} onChange={setLayout} panels={{ hierarchy: <HierarchyPanel />, properties: <>
-            {active && <label>名前<input id="editor-layer-name" key={active.id + active.name} defaultValue={active.name} onBlur={(event) => { if (event.target.value !== active.name) execute({ kind: "layer.update", layerId: active.id, patch: { name: event.target.value } }); }} /></label>}
-            <PropertiesPanel key={active?.id ?? "none"} /><BackgroundControls /></>, preview: <><PreviewPanel key={flow.history.snapshot.project.id} actions={previewActions} />
-                <div className="editor-actions"><button onClick={() => action("play")} title={tip("play", "現在位置から再生・一時停止")}>▶ 再生／一時停止</button><button onClick={() => { clock.current.playing = false; time.current = 0; timelineActions.current?.stop(); }}>■ 停止</button>
-                    <button onClick={() => setScreen("assets")}>素材</button><button onClick={() => setScreen("presets")}>プリセット</button><button title="保存とは別にゲーム向けの画像・3Dデータを生成します" onClick={() => setScreen("export")}>エクスポート</button></div></>,
+        <PanelErrorBoundary report={report}><Suspense fallback={<p><UiText text="編集パネルを読み込み中…" /></p>}><Workspace layout={layout} onChange={setLayout} panels={{ hierarchy: <HierarchyPanel />, properties: <>
+            {active && <label><UiText text="名前" /><input id="editor-layer-name" key={active.id + active.name} defaultValue={active.name} onBlur={(event) => { if (event.target.value !== active.name) execute({ kind: "layer.update", layerId: active.id, patch: { name: event.target.value } }); }} /></label>}
+            <PropertiesPanel key={active?.id ?? "none"} /><BackgroundControls /></>, preview: <><PanelErrorBoundary report={report}><PreviewPanel key={flow.history.snapshot.project.id} actions={previewActions} /></PanelErrorBoundary>
+                <div className="editor-actions"><button onClick={() => action("play")} title={tip("play", "現在位置から再生・一時停止")}><UiText text="▶ 再生／一時停止" /></button><button onClick={() => { clock.current.playing = false; time.current = 0; timelineActions.current?.stop(); }}><UiText text="■ 停止" /></button>
+                    <button onClick={() => setScreen("assets")}><UiText text="素材" /></button><button onClick={() => setScreen("presets")}><UiText text="プリセット" /></button><button title={t("保存とは別にゲーム向けの画像・3Dデータを生成します")} onClick={() => setScreen("export")}><UiText text="エクスポート" /></button></div></>,
             timeline: <TimelineReview key={project.id} session={flow} embedded panelOnly sharedTime={time} sharedClock={clock} controller={timelineActions} activeLayer={selection.active} onChange={refresh}
                 onSelectLayer={(id) => setSelection((current) => ({ ids: current.ids.includes(id) ? current.ids : [id], active: id, anchor: id }))}
-                shortcutTips={{ play: tip("play", "再生／一時停止。停止位置から再開します"), previous: tip("previous", "制作FPSの一フレーム前へ移動"), next: tip("next", "制作FPSの一フレーム先へ移動") }} /> }} /></Suspense>
-        </> : <main className="app-screen">
-            {screen === "home" && <><section className="home-hero"><h1>✦ VFXCraft</h1><h2>2D / 3D ゲームエフェクト制作ツール</h2><p>ゲームで使えるエフェクトを、作って、編集して、保存。</p></section>
-                <div className="home-cards"><button className="primary" onClick={() => setScreen("new")}>＋ 新規プロジェクトを作成</button><button disabled={busy} onClick={openPicker}>プロジェクトを開く（.vcr）</button>
-                    {(["2d", "3d"] as const).map((item) => <button className="mode-card" key={item} onClick={() => { setMode(item); setScreen("new"); }}><strong>{item.toUpperCase()}エフェクト</strong><p>{item === "2d" ? "スプライト・パーティクルで制作" : "立体的な粒子とビルボードで制作"}</p></button>)}</div>
-                {hasProject && <section><h2>編集中のプロジェクト</h2><button onClick={() => setScreen("editor")}>{project.name} — {flow.history.isSaved ? "保存済み" : "未保存"}</button><p>同じ文書を保持してエディタへ戻ります。</p></section>}
-                <section><h2>作業の復元候補</h2><button disabled={busy} onClick={() => void run(refreshCandidates)}>復元候補を更新</button>{candidates.length === 0 ? <p>復元候補はありません。</p> : candidates.map((entry) => <div key={entry.id}><span>{entry.name} — {entry.mode?.toUpperCase() ?? "旧候補"} — {new Date(entry.savedAt).toLocaleString("ja-JP")} {entry.sessionId ? `／タブ ${entry.sessionId.slice(0, 8)}／世代 ${entry.sequence}` : ""}</span>
-                    <button disabled={busy} onClick={() => void run(async () => {
-                        const data = await readRecovery(entry, verifyBrowserImage); // 破損検証を破棄確認より先に行う
-                        if (!await mayReplace()) return;
-                        const next = new ProjectFileFlow(data.project, REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0"); // 復元は明示保存済みとみなさない
-                        for (const [id, image] of data.images) next.rememberImage(id, image);
-                        replace(next);
-                    })}>作業を復元</button></div>)}<button onClick={() => setCandidates([])}>復元を保留</button><p>復元は.vcrファイルを上書きせず、明示保存するまで未保存です。自動保存はブラウザ・プロファイル・オリジンごとに保存され、データ消去で失われます。恒久バックアップには.vcrへ保存してください。候補は自動削除しません。日時は端末の時計によるため、タブと世代も確認してください。</p></section>
+                shortcutTips={{ play: tip("play", "再生／一時停止。停止位置から再開します"), previous: tip("previous", "制作FPSの一フレーム前へ移動"), next: tip("next", "制作FPSの一フレーム先へ移動") }} /> }} /></Suspense></PanelErrorBoundary>
+        </> : <PanelErrorBoundary key={screen} report={report}><main className="app-screen">
+            {screen === "home" && <>
+                {!productSettings.tutorialCompleted && <section aria-label={productSettings.language === "en" ? "Getting started" : "初心者ガイド"}><h2>{productSettings.language === "en" ? "Welcome to VFXCraft" : "VFXCraftへようこそ"}</h2>
+                    <button onClick={() => setScreen("help")}>{t("ガイドを開始")}</button><button onClick={() => setProductSettings({ ...productSettings, tutorialCompleted: true })}>{productSettings.language === "en" ? "Skip for now" : "今回はスキップ"}</button></section>}
+                <section className="home-hero"><h1>✦ VFXCraft</h1><h2><UiText text="2D / 3D ゲームエフェクト制作ツール" /></h2><p><UiText text="ゲームで使えるエフェクトを、作って、編集して、保存。" /></p></section>
+                <div className="home-cards"><button className="primary" onClick={() => setScreen("new")}><UiText text="＋ 新規プロジェクトを作成" /></button><button disabled={busy} onClick={openPicker}><UiText text="プロジェクトを開く（.vcr）" /></button>
+                    {(["2d", "3d"] as const).map((item) => <button className="mode-card" key={item} onClick={() => { setMode(item); setScreen("new"); }}><strong>{item.toUpperCase()}<UiText text="エフェクト" /></strong><p>{item === "2d" ? "スプライト・パーティクルで制作" : "立体的な粒子とビルボードで制作"}</p></button>)}</div>
+                {hasProject && <section><h2><UiText text="編集中のプロジェクト" /></h2><button onClick={() => setScreen("editor")}>{project.name} — {flow.history.isSaved ? "保存済み" : "未保存"}</button><p><UiText text="同じ文書を保持してエディタへ戻ります。" /></p></section>}
+                <section><h2><UiText text="作業の復元候補" /></h2><button disabled={busy} onClick={() => void run(refreshCandidates)}><UiText text="復元候補を更新" /></button>{candidates.length === 0 ? <p><UiText text="復元候補はありません。" /></p> : candidates.map((entry) => <div key={entry.id}><span>{entry.name} — {entry.mode?.toUpperCase() ?? "旧候補"} — {new Date(entry.savedAt).toLocaleString(productSettings.language)} {entry.sessionId ? `／タブ ${entry.sessionId.slice(0, 8)}／世代 ${entry.sequence}` : ""}</span>
+                    <button disabled={busy} onClick={() => void run(() => restoreCandidate(entry))}><UiText text="作業を復元" /></button></div>)}<button onClick={() => setCandidates([])}><UiText text="復元を保留" /></button><p><UiText text="復元は.vcrファイルを上書きせず、明示保存するまで未保存です。自動保存はブラウザ・プロファイル・オリジンごとに保存され、データ消去で失われます。恒久バックアップには.vcrへ保存してください。候補は自動削除しません。日時は端末の時計によるため、タブと世代も確認してください。" /></p></section>
             </>}
-            {screen === "new" && <><h1>新規プロジェクト作成</h1><div className="screen-columns"><section>
-                <label>プロジェクト名<input aria-label="プロジェクト名" value={name} onChange={(event) => setName(event.target.value)} /></label>
-                <fieldset><legend>1 プロジェクトの種類</legend>{(["2d", "3d"] as const).map((item) => <button key={item} aria-pressed={mode === item} className={mode === item ? "active mode-card" : "mode-card"} onClick={() => setMode(item)}>{item.toUpperCase()}エフェクト</button>)}</fieldset>
-                <fieldset><legend>2 作成方法</legend>{([ ["empty", "空のプロジェクト"], ["basic", "基本パーティクル入り"], ["sample", "サンプルプロジェクト"] ] as const).map(([id, label]) => <label key={id}><input type="radio" name="template" value={id} checked={template === id} onChange={() => setTemplate(id)} />{label}</label>)}</fieldset>
-                <p>初期長さ4秒／制作60FPS。編集後にタイムラインで変更できます。2Dキャンバス640×360。</p>
-                <button className="primary" disabled={busy || !name.trim()} onClick={() => void run(async () => { const next = newEditorProject(mode, template, name); if (await mayReplace()) replace(new ProjectFileFlow(next, REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0")); })}>作成する</button>
-                <button onClick={() => setScreen(hasProject ? "editor" : "home")}>キャンセル</button>
-            </section><aside><Suspense fallback={<p>見本を読み込み中…</p>}><TemplatePreview mode={mode} template={template} /></Suspense><h2>プロジェクトの設定内容</h2><p>{name}</p><p>{mode.toUpperCase()}／{template}</p><p>モード変換・2D/3D混在は行いません。</p></aside></div></>}
-            {screen === "settings" && <SettingsScreen shortcuts={shortcuts} layout={layout} setShortcuts={setShortcuts} setLayout={setLayout} confirm={confirm} report={report} />}
-            {screen === "assets" && <Suspense fallback={<p>素材画面を読み込み中…</p>}><AssetsScreen disabled={!hasProject || busy} /></Suspense>}
-            {screen === "presets" && <Suspense fallback={<p>Libraryを読み込み中…</p>}><PresetsScreen canApply={hasProject} create={() => setScreen("new")} /></Suspense>}
-            {screen === "export" && <Suspense fallback={<p>出力画面を読み込み中…</p>}><ExportScreen canExport={hasProject} /></Suspense>}
-            {screen === "help" && <HelpScreen settings={() => setScreen("settings")} />}
-        </main>}
-        {screen === "editor" && <footer className="editor-footer"><label><input type="checkbox" checked={download} disabled={!canOverwrite || busy} onChange={(event) => setDownload(event.target.checked)} />ダウンロード方式</label>
-            <label><input type="checkbox" checked={(project.preview?.background.grid ?? DEFAULT_BACKGROUND.grid)} onChange={(event) => execute({ kind: "project.preview", preview: { ...(project.preview ?? DEFAULT_PREVIEW), background: { ...project.preview?.background, grid: event.target.checked } } })} />グリッド</label>
-            <button onClick={() => execute({ kind: "project.preview", preview: { ...(project.preview ?? DEFAULT_PREVIEW), background: { ...project.preview?.background, checker: !(project.preview?.background.checker ?? false) } } })}>チェッカー切替</button>
-            {project.mode === "2d" && <><button onClick={() => execute({ kind: "drawing.update", drawing: project.drawing === "normal" ? "pixel" : "normal", pixelScale: project.pixelScale })}>{project.drawing === "pixel" ? "ピクセル表示" : "通常2D"}</button><select aria-label="ピクセル倍率" value={project.pixelScale} onChange={(event) => execute({ kind: "drawing.update", drawing: project.drawing, pixelScale: Number(event.target.value) })}>{[2, 4, 8].map((scale) => <option key={scale} value={scale}>{scale}倍</option>)}</select>
+            {screen === "new" && <><h1><UiText text="新規プロジェクト作成" /></h1><div className="screen-columns"><section>
+                <label><UiText text="プロジェクト名" /><input aria-label={t("プロジェクト名")} value={name} onChange={(event) => setName(event.target.value)} /></label>
+                <fieldset><legend><UiText text="1 プロジェクトの種類" /></legend>{(["2d", "3d"] as const).map((item) => <button key={item} aria-pressed={mode === item} className={mode === item ? "active mode-card" : "mode-card"} onClick={() => setMode(item)}>{item.toUpperCase()}<UiText text="エフェクト" /></button>)}</fieldset>
+                <fieldset><legend><UiText text="2 作成方法" /></legend>{([ ["empty", "空のプロジェクト"], ["basic", "基本パーティクル入り"], ["sample", "サンプルプロジェクト"] ] as const).map(([id, label]) => <label key={id}><input type="radio" name="template" value={id} checked={template === id} onChange={() => setTemplate(id)} />{t(label)}</label>)}</fieldset>
+                <p><UiText text="初期長さ4秒／制作60FPS。編集後にタイムラインで変更できます。2Dキャンバス640×360。" /></p>
+                <button className="primary" disabled={busy || !name.trim()} onClick={() => void run(async () => { const next = newEditorProject(mode, template, name); if (await mayReplace()) replace(new ProjectFileFlow(next, REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0")); })}><UiText text="作成する" /></button>
+                <button onClick={() => setScreen(hasProject ? "editor" : "home")}><UiText text="キャンセル" /></button>
+            </section><aside><Suspense fallback={<p><UiText text="見本を読み込み中…" /></p>}><TemplatePreview mode={mode} template={template} /></Suspense><h2><UiText text="プロジェクトの設定内容" /></h2><p>{name}</p><p>{mode.toUpperCase()}／{template}</p><p><UiText text="モード変換・2D/3D混在は行いません。" /></p></aside></div></>}
+            {screen === "settings" && <SettingsScreen shortcuts={shortcuts} layout={layout} setShortcuts={setShortcuts} setLayout={setLayout} confirm={confirm} report={report} productSettings={productSettings} setProductSettings={setProductSettings} intervals={intervals} setIntervals={setIntervals} restore={(entry) => run(() => restoreCandidate(entry))}
+                guide={() => { setProductSettings((current) => ({ ...current, tutorialCompleted: false })); setScreen("help"); }} ai={() => setScreen("ai")} />}
+            {screen === "assets" && <Suspense fallback={<p><UiText text="素材画面を読み込み中…" /></p>}><AssetsScreen disabled={!hasProject || busy} /></Suspense>}
+            {screen === "presets" && <Suspense fallback={<p><UiText text="Libraryを読み込み中…" /></p>}><PresetsScreen canApply={hasProject} create={() => setScreen("new")} /></Suspense>}
+            {screen === "export" && <Suspense fallback={<p><UiText text="出力画面を読み込み中…" /></p>}><ExportScreen canExport={hasProject} /></Suspense>}
+            {screen === "help" && <HelpCenter shortcuts={shortcuts} startGuide={!productSettings.tutorialCompleted} completeGuide={() => setProductSettings({ ...productSettings, tutorialCompleted: true })} />}
+            {screen === "ai" && <Suspense fallback={<p>AI…</p>}><AiAssistantPanel key={project.id} sessionKey={aiSessionKey} canGenerate={hasProject} /></Suspense>}
+        </main></PanelErrorBoundary>}
+        {screen === "editor" && <footer className="editor-footer"><label><input type="checkbox" checked={download} disabled={!canOverwrite || busy} onChange={(event) => setDownload(event.target.checked)} /><UiText text="ダウンロード方式" /></label>
+            <label><input type="checkbox" checked={(project.preview?.background.grid ?? DEFAULT_BACKGROUND.grid)} onChange={(event) => execute({ kind: "project.preview", preview: { ...(project.preview ?? DEFAULT_PREVIEW), background: { ...project.preview?.background, grid: event.target.checked } } })} /><UiText text="グリッド" /></label>
+            <button onClick={() => execute({ kind: "project.preview", preview: { ...(project.preview ?? DEFAULT_PREVIEW), background: { ...project.preview?.background, checker: !(project.preview?.background.checker ?? false) } } })}><UiText text="チェッカー切替" /></button>
+            {project.mode === "2d" && <><button onClick={() => execute({ kind: "drawing.update", drawing: project.drawing === "normal" ? "pixel" : "normal", pixelScale: project.pixelScale })}>{t(project.drawing === "pixel" ? "ピクセル表示" : "通常2D")}</button><select aria-label={t("ピクセル倍率")} value={project.pixelScale} onChange={(event) => execute({ kind: "drawing.update", drawing: project.drawing, pixelScale: Number(event.target.value) })}>{[2, 4, 8].map((scale) => <option key={scale} value={scale}>{scale}<UiText text="倍" /></option>)}</select>
                 <button onClick={() => execute({ kind: "project.preview", preview: { ...(project.preview ?? DEFAULT_PREVIEW), pixelBloom: project.preview?.pixelBloom === "smooth" ? "pixel" : "smooth" } })}>{project.preview?.pixelBloom === "smooth" ? "Smooth Bloom" : "Pixel Bloom"}</button></>}
-            <span>共通配置・ショートカットは.vcrに含まれません</span></footer>}
+            <span><UiText text="共通配置・ショートカットは.vcrに含まれません" /></span></footer>}
         {prompt && <TimelineDialog label={prompt.title} onCancel={() => answer(-1)}>{prompt.choices.map((choice, index) => <button key={choice} onClick={() => answer(index)}>{choice}</button>)}</TimelineDialog>}
         <EditorTooltips />
-    </div></EditorContext>;
+    </div></EditorContext></LanguageContext>;
 }

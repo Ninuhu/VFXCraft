@@ -1,3 +1,4 @@
+import { useI18n } from "../editor/i18n.tsx";
 import { useEffect, useRef, useState } from "react";
 import type { PresetBundle } from "../../core/presets/presetArchive.ts";
 import { MaterialPreview } from "../../rendering/MaterialPreview.ts";
@@ -40,6 +41,8 @@ export function usePresetThumbnails(bundles: readonly PresetBundle[]) {
 ////////////////////
 // 選択された一件だけをアニメーション再生する。アンマウントでRAF・画像・GPUを解放する。
 export function PresetPreview({ bundle }: { bundle: PresetBundle | undefined }) {
+    const uiTranslate = useI18n().t; // 静的なUI属性だけを表示言語に接続
+
     const canvas = useRef<HTMLCanvasElement>(null), [error,setError] = useState("");
     useEffect(() => {
         if (!bundle) return;
@@ -64,5 +67,5 @@ export function PresetPreview({ bundle }: { bundle: PresetBundle | undefined }) 
         })();
         return () => { cancelled = true; cancelAnimationFrame(handle); renderer?.dispose(); for (const image of bitmaps.values()) image.close(); bitmaps.clear(); };
     },[bundle]);
-    return <><canvas ref={canvas} aria-label="選択プリセットのプレビュー" style={{ width: "100%",height: "auto" }} />{error && <p role="alert">{error}</p>}</>;
+    return <><canvas ref={canvas} aria-label={uiTranslate("選択プリセットのプレビュー")} style={{ width: "100%",height: "auto" }} />{error && <p role="alert">{error}</p>}</>;
 }

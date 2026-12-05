@@ -1,3 +1,5 @@
+import { useI18n } from "./i18n.tsx";
+import { UiText } from "./i18n.tsx";
 import { useEffect, useRef, useState } from "react";
 import type { Gradient, Material } from "../../core/document/model.ts";
 import { DEFAULT_APPEARANCE, evaluateGradient } from "../../core/materials/materialEvaluation.ts";
@@ -8,6 +10,8 @@ import { EditColor } from "./EditColor.tsx";
 ////////////////////
 // グラデーションの計算はT07を再利用し、制御点のドラッグだけを一履歴へ集約する。
 export function GradientEditor({ name, gradient, material, field }: { name: string; gradient: Gradient; material: Material; field: "lifetime" | "spatial" }) {
+    const uiTranslate = useI18n().t; // 静的なUI属性だけを表示言語に接続
+
     const editor = useEditor(), bar = useRef<HTMLDivElement>(null); // 位置の基準
     const [selected, setSelected] = useState(""); // 制御点選択は文書と分離
     const drag = useRef<{ token: symbol; gradient: Gradient; type: "colors" | "alphas"; index: number } | null>(null); // 開始時の点を識別
@@ -22,11 +26,11 @@ export function GradientEditor({ name, gradient, material, field }: { name: stri
         const sample = evaluateGradient(gradient, index / 16); // 独自の色補間をUIへ作らない
         return colorHex([sample[0], sample[1], sample[2]]) + " " + index / 16 * 100 + "%";
     });
-    return <details><summary>{name}グラデーション</summary>
+    return <details><summary>{uiTranslate(name)} <UiText text="グラデーション" /></summary>
         <div className="gradient-bar" ref={bar} style={{ background: "linear-gradient(to right," + stops.join(",") + ")" }}>
             {(["colors", "alphas"] as const).flatMap((type) => gradient[type].map((stop, index) => <button key={type + index}
                 aria-label={name + (type === "colors" ? " 色" : " Alpha") + "制御点 " + (index + 1)}
-                aria-pressed={selected === type + index} title="ドラッグで位置変更。Escapeで取消。正確な位置は下の入力欄で編集。"
+                aria-pressed={selected === type + index} title={uiTranslate("ドラッグで位置変更。Escapeで取消。正確な位置は下の入力欄で編集。")}
                 style={{ left: stop.offset * 100 + "%", top: type === "colors" ? -10 : 20 }} className="gradient-handle"
                 onPointerDown={(event) => {
                     event.preventDefault(); setSelected(type + index);

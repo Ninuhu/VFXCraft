@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "./i18n.tsx";
 
 ////////////////////
 // titleを説明の正本とし、マウスとキーボードフォーカスの両方で画面内に表示する。
 export function EditorTooltips() {
+    const { language } = useI18n(); // 開いている古い説明も表示言語の切替で閉じる
     const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null); // 表示だけの一時状態
     useEffect(() => {
+        setTooltip(null);
         let owner: HTMLElement | null = null, previous: string | null = null; // aria-describedbyを元へ戻すために保持
         ////////////////////
         // 説明の所有権を返し、別の入力への説明残りを防ぐ。
@@ -26,6 +29,6 @@ export function EditorTooltips() {
         document.addEventListener("focusin", show); document.addEventListener("pointerover", show); document.addEventListener("focusout", clear);
         window.addEventListener("blur", clear);
         return () => { document.removeEventListener("focusin", show); document.removeEventListener("pointerover", show); document.removeEventListener("focusout", clear); window.removeEventListener("blur", clear); if (owner) { if (previous === null) owner.removeAttribute("aria-describedby"); else owner.setAttribute("aria-describedby", previous); } };
-    }, []);
+    }, [language]);
     return tooltip && <div id="editor-tooltip" role="tooltip" className="editor-tooltip" style={{ left: tooltip.x, top: tooltip.y }}>{tooltip.text}</div>;
 }

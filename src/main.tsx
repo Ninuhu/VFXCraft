@@ -1,6 +1,11 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./app/verification.css";
+import { defaultProductSettings, readProductSettings, resolveTheme } from "./app/editor/productSettings.ts";
+
+const startupSettings = (() => { try { return readProductSettings(localStorage, navigator.language); } catch { return defaultProductSettings(navigator.language); } })(); // 重い画面の読込前も明示設定を優先
+document.documentElement.lang = startupSettings.language;
+document.documentElement.dataset.theme = resolveTheme(startupSettings.theme, matchMedia("(prefers-color-scheme: dark)").matches);
 
 const App = lazy(() => import("./app/App").then((module) => ({ default: module.App }))); // T01のGPU検証は必要時だけ読み込む
 const EditorApp = lazy(() => import("./app/editor/EditorApp").then((module) => ({ default: module.EditorApp }))); // 正式画面を独立した境界で読み込む
@@ -17,9 +22,9 @@ if (rootElement === null) {
     throw new Error("アプリの表示先が見つかりません。");
 }
 
-createRoot(rootElement).render(
+createRoot(rootElement, { onCaughtError: () => { /* 境界のcomponentDidCatchが安全なUI通知を行う。React標準の生例外ログは出さない。 */ } }).render(
     <StrictMode>
-        <Suspense fallback={<p>読込中…</p>}>
+        <Suspense fallback={<p>{startupSettings.language === "ja" ? "読込中…" : "Loading…"}</p>}>
             {new URLSearchParams(location.search).has("hierarchy-review") ? <HierarchyReview />
                 : new URLSearchParams(location.search).has("timeline-review") ? <TimelineReview />
                 : new URLSearchParams(location.search).has("materials-review") ? <MaterialsReview />

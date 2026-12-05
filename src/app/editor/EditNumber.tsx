@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "./EditorContext.tsx";
 import type { EditCommand } from "../../core/editing/command.ts";
+import { useI18n } from "./i18n.tsx";
 
 ////////////////////
 // 一時文字列は文書へ保存しない。有効な入力を即時反映し、フォーカス一回を一履歴にまとめる。
 export function EditNumber({ label, value, command, min, max, step = "any" }: {
     label: string; value: number; command: (value: number, timeUs: number) => EditCommand; min?: number; max?: number; step?: number | "any";
 }) {
+    const { t, language } = useI18n(); // 数値そのものは言語切替で変更しない
     const editor = useEditor(), token = useRef<symbol | undefined>(undefined); // 一つの入力が所有する編集
     const [text, setText] = useState<string | null>(null); // 符号・小数点だけの途中文字列も保持
     const valid = useRef(true); // 不正な末尾入力で確定しない
@@ -26,7 +28,7 @@ export function EditNumber({ label, value, command, min, max, step = "any" }: {
         }
         token.current = undefined; setText(null); editor.refresh();
     }
-    return <label>{label}<input aria-label={label} title={label + "。入力中に反映。Enterで確定、Escapeで取消。"}
+    return <label>{t(label)}<input aria-label={t(label)} title={t(label) + (language === "en" ? ". Updates while editing. Enter commits; Escape cancels." : "。入力中に反映。Enterで確定、Escapeで取消。")}
         type="number" step={step} {...(min === undefined ? {} : { min })} {...(max === undefined ? {} : { max })}
         value={text ?? String(value)} onFocus={() => { try { editTime.current = editor.time.current; token.current = editor.flow.history.beginContinuousEdit(); valid.current = true; editor.refresh(); }
             catch (error) { editor.report(error); } }} onChange={(event) => {
