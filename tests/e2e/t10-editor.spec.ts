@@ -83,6 +83,7 @@ test("正式UIの編集・Undo・複数選択・Auto Key・ギズモ・パネル
     await page.getByRole("navigation").getByRole("button", { name: "設定", exact: true }).click();
     await expect(page.getByLabel("インスペクター配置")).toHaveValue("left");
     await page.getByRole("button", { name: "初期配置に戻す", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "初期化", exact: true }).click(); // T14から確認してから初期化する
     await expect(page.getByLabel("インスペクター配置")).toHaveValue("right");
     await page.screenshot({ path: info.outputPath("layout-settings.png"), fullPage: true });
 });

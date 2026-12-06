@@ -1,0 +1,81 @@
+{
+  "home": {
+    "appVisibleMs": 455.4000000357628,
+    "scripts": [
+      {
+        "file": "index-C7U18MJh.js",
+        "encodedBytes": 226725,
+        "decodedBytes": 226725,
+        "durationMs": 22.100000023841858
+      },
+      {
+        "file": "EditorApp-CJot4c1G.js",
+        "encodedBytes": 102964,
+        "decodedBytes": 102964,
+        "durationMs": 4.699999988079071
+      },
+      {
+        "file": "productInfo-BQblwNQm.js",
+        "encodedBytes": 62,
+        "decodedBytes": 62,
+        "durationMs": 7
+      },
+      {
+        "file": "i18n-BHV0kXJO.js",
+        "encodedBytes": 27515,
+        "decodedBytes": 27515,
+        "durationMs": 6.899999976158142
+      },
+      {
+        "file": "timelineControls-DeOfcsrg.js",
+        "encodedBytes": 2597,
+        "decodedBytes": 2597,
+        "durationMs": 7.300000011920929
+      },
+      {
+        "file": "validateDocument-8m5x9XI7.js",
+        "encodedBytes": 18424,
+        "decodedBytes": 18424,
+        "durationMs": 9
+      },
+      {
+        "file": "projectFileFlow-_HNtwV2V.js",
+        "encodedBytes": 122610,
+        "decodedBytes": 122610,
+        "durationMs": 9.399999976158142
+      },
+      {
+        "file": "zip-reader-LH0mdng_.js",
+        "encodedBytes": 60729,
+        "decodedBytes": 60729,
+        "durationMs": 11.5
+      },
+      {
+        "file": "snapshot-DMr0eVCc.js",
+        "encodedBytes": 11682,
+        "decodedBytes": 11682,
+        "durationMs": 11.5
+      },
+      {
+        "file": "hierarchy-JZdjqdRY.js",
+        "encodedBytes": 8196,
+        "decodedBytes": 8196,
+        "durationMs": 11.399999976158142
+      },
+      {
+        "file": "materialEvaluation-cVI5fW0J.js",
+        "encodedBytes": 978,
+        "decodedBytes": 978,
+        "durationMs": 11.699999988079071
+      },
+      {
+        "file": "GradientControls-U8p9oK9x.js",
+        "encodedBytes": 2674,
+        "decodedBytes": 2674,
+        "durationMs": 12.599999964237213
+      }
+    ]
+  },
+  "editorMs": 533.0537000000004,
+  "initialThree": false
+}

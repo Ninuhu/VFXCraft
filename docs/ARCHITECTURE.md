@@ -1,5 +1,11 @@
 # VFXCraft アーキテクチャ
 
+## T14追加（2026-12-05、実装中）
+
+共通設定と表示言語/テーマはEditorAppが所有し、保存文書・履歴から分離する。静的表示はi18n/UiText/uiCatalog、設定検証と交換はproductSettings/settingsBundle、復元整理はrecovery/RecoverySettingsPanel、統計はReact外の既存描画ループが担当する。パネル例外はPanelErrorBoundaryで隔離し、文書の所有者を再起動しない。
+
+任意AIはcore/aiのレシピ検証/文書変換、serverの固定提供元呼出し/同一オリジンHTTP、AiAssistantPanelのセッションキー/通信/確認に分離する。既存Preset適用・文書検証・描画器・履歴を再利用し、別のシミュレーターを作らない。適用直前にrevisionを比較する。[ADR-016](architecture/ADR-016.md)。T15の最適化方式・計測値は未決で、先行して完了扱いにしない。
+
 ## T13 出力境界（2026-11-29）
 
 core/exportは保存設定の厳格検証、整数µsのフレーム計画、シート/トリム座標、公開3D DTOを担う。app/export/exportJobは開始時文書/Blob参照を固定し、既存MaterialPreviewの明示出力オプションから正確品質でPNGを逐次生成する。包装・進捗・Abort・所有資源解放と、正式画面の設定/表示を分離する。編集コマンドと.vcr/自動保存を再利用し、保存済み位置を出力から変更しない。[ADR-006](architecture/ADR-006.md)。

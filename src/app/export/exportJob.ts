@@ -9,6 +9,7 @@ import { MaterialPreview } from "../../rendering/MaterialPreview.ts";
 import { verifyBrowserImage } from "../projectFiles/browserProjectFiles.ts";
 import { readImageDimensions } from "../../core/persistence/imageDimensions.ts";
 import { imageMediaType, REVIEW_VCR_LIMITS } from "../../core/persistence/vcrArchive.ts";
+import { stripPng } from "./stripExport.ts";
 
 export type ExportProgress = { stage: string; completed: number; total: number };
 export type ExportResult = { blob: Blob; extension: string; metadata?: unknown };
@@ -58,6 +59,14 @@ export async function runExport(input: ExportInput): Promise<ExportResult> {
         let single: Blob | undefined;
         for (const [index,timeUs] of plan.times.entries()) {
             report("粒子評価・フレーム描画",index,plan.times.length);
+            if(settings.format!=="sheet"&&settings.width*settings.height>=4096**2){
+                const result=await stripPng(renderer,canvas,project,timeUs,settings.width,settings.height,{light:false,images:bitmaps,...(background?{background}:{})},settings.bloom,settings.trim,signal,
+                    (done,total)=>report("帯描画・PNG圧縮",done,total));
+                const rect=result.rect,filename=`effect_${String(index).padStart(4,"0")}.png`;single=result.blob;
+                if(writer)await add(filename,single);
+                frames.push({index,timeUs,durationUs:(plan.times[index+1]??plan.endUs)-timeUs,filename,x:0,y:0,width:rect.width,height:rect.height,sourceWidth:settings.width,sourceHeight:settings.height,offsetX:rect.x,offsetY:rect.y,pivot:[settings.width/2-rect.x,settings.height/2-rect.y],empty:rect.empty});
+                report("フレーム完了",index+1,plan.times.length);continue;
+            }
             renderer.draw(project,timeUs,{light: false,images: bitmaps,...(background ? {background} : {}),output: {width: settings.width,height: settings.height,bloom: settings.bloom}});
             if (renderer.glError !== 0) throw new Error("出力中にWebGLエラーが発生しました。");
             const context = canvas.getContext("2d")!, bounds = alphaBounds(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);

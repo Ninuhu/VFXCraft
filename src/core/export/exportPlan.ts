@@ -46,7 +46,8 @@ export function planExport(project: Project, settings: ExportSettings, currentUs
     const sheetHeight = s.format === "sheet" ? rows * (s.height+s.padding)-s.padding+2*s.margin : s.height;
     if (Math.max(s.width,s.height,sheetWidth,sheetHeight) > Math.min(8192,maxDimension)) throw new RangeError(`画像寸法が環境上限${Math.min(8192,maxDimension)}pxを超えます。`);
     const imageBytes = project.assets.reduce((total,asset) => total + (project.materials.some(material=>material.textureAssetId?.toLowerCase()===asset.id.toLowerCase()) ? asset.width*asset.height*8 : 0),0); // デコードとGPU画像の追加領域
-    const estimatedBytes = s.width*s.height*4*6 + imageBytes + (s.format === "sheet" ? sheetWidth*sheetHeight*4*2 : 0); // GPU/Canvas/エンコードの安全側見積り。実測メモリではない
+    const streamed=s.format!=="sheet"&&s.width*s.height>=4096**2;
+    const estimatedBytes = (streamed ? s.width*512*4*6+288*1024*1024 : s.width*s.height*4*6) + imageBytes + (s.format === "sheet" ? sheetWidth*sheetHeight*4*2 : 0); // 圧縮上限272MiB＋帯と実装余白16MiB。実測メモリではない
     if (estimatedBytes > EXPORT_MEMORY_BUDGET) throw new RangeError(`一時メモリ見積り${Math.ceil(estimatedBytes/1048576)}MiBが実装予算512MiBを超えます。寸法を下げてください。`);
     return { times,startUs: s.format === "png" ? times[0]! : s.range === "whole" ? 0 : s.range === "current" ? currentUs : s.startUs,endUs: s.format === "png" ? times[0]! : s.range === "whole" ? project.durationUs : s.range === "current" ? currentUs : s.endUs,columns,rows,sheetWidth,sheetHeight,estimatedBytes };
 }

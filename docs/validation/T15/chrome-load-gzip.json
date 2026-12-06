@@ -1,0 +1,81 @@
+{
+  "home": {
+    "appVisibleMs": 484,
+    "scripts": [
+      {
+        "file": "index-C7U18MJh.js",
+        "encodedBytes": 70831,
+        "decodedBytes": 226725,
+        "durationMs": 19.30000001192093
+      },
+      {
+        "file": "EditorApp-CJot4c1G.js",
+        "encodedBytes": 33369,
+        "decodedBytes": 102964,
+        "durationMs": 9
+      },
+      {
+        "file": "productInfo-BQblwNQm.js",
+        "encodedBytes": 62,
+        "decodedBytes": 62,
+        "durationMs": 4.399999976158142
+      },
+      {
+        "file": "i18n-BHV0kXJO.js",
+        "encodedBytes": 11293,
+        "decodedBytes": 27515,
+        "durationMs": 10.5
+      },
+      {
+        "file": "timelineControls-DeOfcsrg.js",
+        "encodedBytes": 1456,
+        "decodedBytes": 2597,
+        "durationMs": 9.200000047683716
+      },
+      {
+        "file": "validateDocument-8m5x9XI7.js",
+        "encodedBytes": 6551,
+        "decodedBytes": 18424,
+        "durationMs": 10
+      },
+      {
+        "file": "projectFileFlow-_HNtwV2V.js",
+        "encodedBytes": 55710,
+        "decodedBytes": 122610,
+        "durationMs": 17.30000001192093
+      },
+      {
+        "file": "zip-reader-LH0mdng_.js",
+        "encodedBytes": 22034,
+        "decodedBytes": 60729,
+        "durationMs": 13
+      },
+      {
+        "file": "snapshot-DMr0eVCc.js",
+        "encodedBytes": 4060,
+        "decodedBytes": 11682,
+        "durationMs": 14
+      },
+      {
+        "file": "hierarchy-JZdjqdRY.js",
+        "encodedBytes": 3381,
+        "decodedBytes": 8196,
+        "durationMs": 17
+      },
+      {
+        "file": "materialEvaluation-cVI5fW0J.js",
+        "encodedBytes": 978,
+        "decodedBytes": 978,
+        "durationMs": 15.900000035762787
+      },
+      {
+        "file": "GradientControls-U8p9oK9x.js",
+        "encodedBytes": 1162,
+        "decodedBytes": 2674,
+        "durationMs": 18.899999976158142
+      }
+    ]
+  },
+  "editorMs": 531.7893000000004,
+  "initialThree": false
+}

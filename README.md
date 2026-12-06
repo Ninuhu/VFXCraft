@@ -1,4 +1,39 @@
-# VFXCraft 開発資料
+# VFXCraft 0.1.0-beta.1（候補ビルド）
+
+ブラウザで2D/3Dゲームエフェクトを制作するアプリです。正式UI、標準プリセット100種、階層・タイムライン・マテリアル/Bloom、最大100操作のUndo/Redo、.vcr保存/自動復元、画像素材、PNG/連番/シート/3D JSON出力を実装しています。T14/T15の最終検収は[最新記録](docs/T15_VALIDATION.md)を確認してください。公開リリース済みではありません。
+
+## 起動・検証
+
+推奨環境はWindows、Node **24.22.3**、pnpm **11.25.0**、Chrome/Edgeです。OSのNodeを変更するスクリプトは含みません。
+
+```powershell
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm dev
+# http://127.0.0.1:5173/
+pnpm test
+pnpm build
+pnpm exec playwright test --config playwright.t13.config.ts
+pnpm exec playwright test --config playwright.t14.config.ts
+pnpm exec playwright test --config playwright.t15.config.ts
+```
+
+AIを使用する場合は別端末で`pnpm start`を実行します。本番相当のローカル配信は`pnpm build`の後に`pnpm start`、[127.0.0.1:8787](http://127.0.0.1:8787/)です。[AI起動・安全境界](docs/AI_SETUP.md)を参照してください。キーはページのメモリのみ。要求内容・課金への同意と候補確認後に適用します。通常編集にキーは不要です。自動検証はモックを使用し、実課金API成功を保証しません。
+
+自動保存はブラウザ/プロファイル/オリジンに依存し、恒久バックアップではありません。.vcrへ明示保存してください。復元世代は警告件数を超えても自動削除しません。設定で対象を確認して整理できます。
+
+## 出力・性能
+
+4096角以上のPNG/連番は帯描画・Worker圧縮を使います。8192角は実生成・デコード試験の対象ですが、GPU寸法・画像素材・メモリ予算による環境制限があります。8192角スプライトシートまで無条件に保証しません。60FPSは参照目標であり、全粒子数/機種での保証ではありません。プレビュー軽量化・自動品質は保存データや最終出力へ影響しません。
+
+実時間2時間試験は、ビルド後に`pnpm exec node scripts/t15-build-soak.mjs`で試験用の固定コピーを作り、`pnpm exec playwright test --config playwright.t15-soak.config.ts`で実施します。隔離した使い捨てブラウザコンテキストのみを使用します。短縮試走は環境変数`VFXCRAFT_SOAK_MS`で指定できますが、2時間成功とは扱いません。再実行時は既存の試験用コピーを上書きせず、新しい出力先を使用してください。
+
+公開配布ライセンスは**未設定**です。[第三者通知](docs/THIRD_PARTY_NOTICES.md)はアプリ自身の配布許諾とは別です。公開前の条件・ネイティブ操作の確認は[手動検収](docs/FINAL_MANUAL_ACCEPTANCE.md)を参照してください。
+
+---
+
+以下はT00時点の開発資料の履歴です。現在の実装・採用方式については上記とdocs内の最新追記を優先します。
+
+# 初期開発資料
 
 作成日: 2026-11-03（日本時間）  
 対象: Q1〜Q14の決定事項に基づくMVP-Bと、その後の拡張  

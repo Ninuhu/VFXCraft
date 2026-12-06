@@ -5,7 +5,7 @@ import { recoverySnapshot, storeRecovery, type RecoveryEntry } from "./recovery.
 export const AUTOSAVE_DELAY_MS = 2000; // 操作確定後の静穏期間。製品の保持上限とは別
 export type AutosaveState = "waiting" | "saving" | "saved" | "failed";
 type AutosaveOptions = { capture?: typeof recoverySnapshot; store?: (entry: RecoveryEntry) => Promise<void>;
-    onState?: (state: AutosaveState, error?: unknown) => void; delayMs?: number };
+    onState?: (state: AutosaveState, error?: unknown) => void; delayMs?: number; enabled?: boolean };
 
 /** 確定履歴の変更だけを直列保存し、画面操作とプレビュー更新では書き込まない。 */
 export class AutosaveController {
@@ -22,13 +22,23 @@ export class AutosaveController {
     ////////////////////
     // 一つの編集セッションに一つだけ作る。
     public constructor(flow: ProjectFileFlow, verify: VerifyImage, options: AutosaveOptions = {}) {
-        this._flow = flow; this._verify = verify; this._options = options;
+        if (options.delayMs !== undefined && (!Number.isFinite(options.delayMs) || options.delayMs < 0)) throw new Error("自動保存間隔が不正です。");
+        this._flow = flow; this._verify = verify; this._options = { ...options };
+    }
+
+    ////////////////////
+    // 設定変更では保存済みrevisionを失わず、OFF中も既存の復元候補を保持する。
+    public configure(enabled: boolean, delayMs: number): void {
+        if (typeof enabled !== "boolean" || !Number.isSafeInteger(delayMs) || delayMs < 250 || delayMs > 3600000) throw new Error("自動保存設定が不正です。");
+        if (this._options.enabled === enabled && this._options.delayMs === delayMs) return;
+        if (enabled && this._options.enabled === false) this._failed = undefined; // 明示的な再ONは一回の再試行を許可する
+        this.clearTimer(); this._options.enabled = enabled; this._options.delayMs = delayMs;
     }
 
     ////////////////////
     // 連続入力中は待機し、確定状態が変わった時だけタイマーを開始する。
     public observe(): void {
-        if (this._disposed) return;
+        if (this._disposed || this._options.enabled === false) return;
         if (this._flow.history.isContinuousEditing) { this.clearTimer(); return; }
         const revision = this._flow.history.snapshot.revision; // JSON比較や編集回数には依存しない
         if (revision === this._completed || revision === this._failed) return;
@@ -42,7 +52,7 @@ export class AutosaveController {
     public async flush(): Promise<void> {
         this.clearTimer();
         if (this._running) { await this._running; return this.flush(); }
-        if (this._disposed || this._flow.history.isContinuousEditing) return;
+        if (this._disposed || this._options.enabled === false || this._flow.history.isContinuousEditing) return;
         const revision = this._flow.history.snapshot.revision; // captureは最初のawait前に同じ状態を固定
         if (revision === this._completed) return;
         this.notify("saving");

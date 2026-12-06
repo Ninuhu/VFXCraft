@@ -12,9 +12,12 @@ import { compositeBloom, paintBackground } from "./previewComposite.ts";
 const UV = [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0]; // ImageBitmapは上端を0としてアップロードする
 const VERTICES_PER_PARTICLE = 6;
 const MAX_REVIEW_DIMENSION = 2048; // 検証画面でのGPUターゲットの上限
+const MEASURE_CPU = () => performance.now(); // CPU側の経過時間だけを測定する
+const SKIP_MEASUREMENT = () => 0; // 統計OFFでは時刻を取得しない
 
 export type MaterialFrameOptions = { background?: BackgroundSettings; light: boolean;
-    output?: { width: number; height: number; bloom: boolean }; // 出力だけが明示寸法と正確品質を指定する
+    collectStats?: boolean; // 表示OFF時は追加計測を省く。既存検証・出力は従来どおり既定ON
+    output?: { width: number; height: number; bloom: boolean; fullHeight?:number; offsetY?:number }; // 帯出力でも全画像の射影を維持する
     hideBackgroundGrid?: boolean;
     images: ReadonlyMap<string, ImageBitmap> };
 export type MaterialFrameStats = { count: number; calls: number; simulationMs: number; sortMs: number; prepareMs: number;
@@ -39,6 +42,8 @@ export class MaterialPreview {
     private _colors = new Float32Array(0); // Straight RGBA
     private _capacity = 0; // 再利用する粒子容量
     private _samples: ParticleSample3D[] = []; // カメラの全体表示用
+    private _dataProject:Project|undefined; private _dataTime=-1; private _dataBasis=""; // 直近一フレームだけの頂点キャッシュ
+    private _emitting=new Set<string>(); // 同じ時刻の帯出力では頂点を再構築・再転送しない
 
     ////////////////////
     // プレビューのCanvasを一つだけ表示側で所有する
@@ -48,7 +53,12 @@ export class MaterialPreview {
         this._mesh.frustumCulled = false;
         this._scene.add(this._mesh);
         this._backgroundTexture.colorSpace = SRGBColorSpace;
+        this._gl.domElement.addEventListener("webglcontextrestored",this.invalidateData);
     }
+
+    ////////////////////
+    // コンテキスト復元後は同一時刻でも頂点を再転送する。
+    private readonly invalidateData=()=>{this._dataProject=undefined;};
 
     ////////////////////
     // 同じ材質・画像が続くフレームではGPU資源をそのまま使う
@@ -109,10 +119,13 @@ export class MaterialPreview {
     ////////////////////
     // 現在時刻の粒子を評価し、設定に応じて本体・発光・背景を描画する
     public draw(project: Project, timeUs: number, options: MaterialFrameOptions): MaterialFrameStats {
-        const start = performance.now(); // 評価開始
+        const timed = options.collectStats !== false, readTime = timed ? MEASURE_CPU : SKIP_MEASUREMENT; // 描画結果は測定有無から独立
+        const start = readTime(); // 評価開始
         const preview = project.preview ?? DEFAULT_PREVIEW; // プロジェクト設定の既定値
         const width = options.output?.width ?? (project.mode === "2d" ? project.canvasWidth : 640);
         const height = options.output?.height ?? (project.mode === "2d" ? project.canvasHeight : 360);
+        const fullHeight=options.output?.fullHeight??height,offsetY=options.output?.offsetY??0; // 出力画像上端からのpx
+        if(!Number.isSafeInteger(fullHeight)||fullHeight<height||fullHeight>8192||!Number.isSafeInteger(offsetY)||offsetY<0||offsetY+height>fullHeight)throw new RangeError("出力帯の範囲が不正です。");
         const maximum = options.output ? this.maxOutputDimension : MAX_REVIEW_DIMENSION;
         if (![width,height].every((n) => Number.isSafeInteger(n) && n > 0 && n <= maximum)) throw new RangeError(`描画寸法が環境上限${maximum}pxを超えます。`);
         const scale = project.mode === "2d" && project.drawing === "pixel" ? project.pixelScale : 1;
@@ -126,34 +139,40 @@ export class MaterialPreview {
             if (this.view.camera.aspect !== width / height) this.view.resize(width, height);
         } else {
             const originalWidth = project.mode === "2d" ? project.canvasWidth : 640, originalHeight = project.mode === "2d" ? project.canvasHeight : 360;
-            const viewWidth = options.output ? Math.max(originalWidth,originalHeight*width/height) : bodyWidth*scale;
-            const viewHeight = options.output ? Math.max(originalHeight,originalWidth*height/width) : bodyHeight*scale;
+            const viewWidth = options.output ? Math.max(originalWidth,originalHeight*width/fullHeight) : bodyWidth*scale;
+            const fullViewHeight = options.output ? Math.max(originalHeight,originalWidth*fullHeight/width) : bodyHeight*scale;
+            const viewHeight=fullViewHeight*height/fullHeight;
             this._screenCamera.left = options.output ? (originalWidth-viewWidth)/2 : 0;
-            this._screenCamera.top = options.output ? (originalHeight-viewHeight)/2 : 0;
+            this._screenCamera.top = options.output ? (originalHeight-fullViewHeight)/2+offsetY*fullViewHeight/fullHeight : 0;
             this._screenCamera.right = this._screenCamera.left + viewWidth;
             this._screenCamera.bottom = this._screenCamera.top + viewHeight;
             this._screenCamera.updateProjectionMatrix();
         }
         const camera = perspective ? this.view.camera : this._screenCamera;
         const basis = perspective ? this.view.basis() : SCREEN_BASIS;
-        this._samples = collectMaterialParticles(project, timeUs);
-        const evaluated = performance.now(); // シミュレーション完了
-        const sorted = perspective ? sortParticles3D(this._samples, basis) : this._samples; // 全レイヤーの順序
-        const sortedAt = performance.now(); // ソート完了
+        const basisKey=perspective?JSON.stringify(basis):"2d",reuse=this._dataProject===project&&this._dataTime===timeUs&&this._dataBasis===basisKey;
+        if(!reuse){this._dataProject=undefined;this._samples = collectMaterialParticles(project, timeUs);}
+        const evaluated = readTime(); // シミュレーション完了
+        const sorted = perspective&&!reuse ? sortParticles3D(this._samples, basis) : this._samples; // 全レイヤーの順序
+        const sortedAt = readTime(); // ソート完了
         const entries = this.syncSurfaces(project, options.images);
         const indices = new Map(entries.map((entry, index) => [entry.material.id.toLowerCase(), index]));
         const materials = new Map(entries.map((entry) => [entry.material.id.toLowerCase(), entry.material]));
-        const ordered = tintMaterialParticles(sorted, materials);
+        const ordered = reuse?this._samples:tintMaterialParticles(sorted, materials);
+        if(!reuse){
         this.reserve(Math.max(1, ordered.length));
         fillParticleVertices(ordered, basis, this._positions, this._colors);
         const bloom = this._geometry.getAttribute("particleBloom").array as Float32Array; // 頂点に付随する発光値
-        const emitting = new Set<string>(); // 発光パスで使用する材質
+        const emitting = this._emitting=new Set<string>(); // 発光パスで使用する材質
         ordered.forEach((sample, index) => {
             const strength = sample.bloomStrength ?? 0; // 同じ材質でもレイヤーで異なる
             bloom.fill(strength, index * VERTICES_PER_PARTICLE, (index + 1) * VERTICES_PER_PARTICLE);
             if (strength > 0) emitting.add(sample.materialId.toLowerCase());
         });
         this.buildGroups(ordered, indices);
+        this._dataProject=project;this._dataTime=timeUs;this._dataBasis=basisKey;
+        } // 同一時刻の帯は描画先と射影だけを変更する
+        const emitting=this._emitting;
         const resolvedBackground = options.background ? options.output ? options.background : resolveBackground(options.background, preview.background) : undefined;
         const background = resolvedBackground && options.hideBackgroundGrid ? { ...resolvedBackground, grid: false } : resolvedBackground;
         this._scene.background = background ? this._backgroundTexture : null;
@@ -165,14 +184,14 @@ export class MaterialPreview {
                 this._backgroundKey = key;
             }
         }
-        const prepared = performance.now(); // 描画順・頂点・設定の準備完了
+        const prepared = readTime(); // 描画順・頂点・設定の準備完了
         this._mesh.material = entries.map((entry) => entry.surface.body);
         this._gl.render(this._scene, camera);
-        let calls = this._gl.info.render.calls; // 本体と発光のGPU呼び出し数
+        let calls = timed ? this._gl.info.render.calls : 0; // 本体と発光のGPU呼び出し数
         this._output.clearRect(0, 0, width, height);
         this._output.imageSmoothingEnabled = false;
         this._output.drawImage(surface, 0, 0, bodyWidth * scale, bodyHeight * scale);
-        const drawn = performance.now(); // WebGLの描画指示と本体Canvasへのコピー完了
+        const drawn = readTime(); // WebGLの描画指示と本体Canvasへのコピー完了
         if (options.output?.bloom !== false && emitting.size > 0 && preview.bloom.threshold < 1) {
             for (const entry of entries) {
                 entry.surface.emission.uniforms.threshold!.value = preview.bloom.threshold;
@@ -181,14 +200,14 @@ export class MaterialPreview {
             this._scene.background = null;
             this._mesh.material = entries.map((entry) => entry.surface.emission);
             this._gl.render(this._scene, camera);
-            calls += this._gl.info.render.calls;
+            if (timed) calls += this._gl.info.render.calls;
             const pixel = scale > 1 && preview.pixelBloom === "pixel"; // ピクセル発光だけを低解像度でぼかす
             compositeBloom(this._output, surface, this._blur, pixel ? bodyWidth : width, pixel ? bodyHeight : height,
                 pixel ? scale : 1, pixel ? preview.bloom.radius / scale : preview.bloom.radius, options.light);
         }
         return { count: ordered.length, calls, simulationMs: evaluated - start, sortMs: sortedAt - evaluated, prepareMs: prepared - sortedAt,
-            bodyMs: drawn - prepared, bloomMs: performance.now() - drawn, textures: this._gl.info.memory.textures,
-            bufferBytes: this._positions.byteLength + this._colors.byteLength + this._capacity * (UV.length + VERTICES_PER_PARTICLE) * 4 };
+            bodyMs: drawn - prepared, bloomMs: readTime() - drawn, textures: timed ? this._gl.info.memory.textures : 0,
+            bufferBytes: timed ? this._positions.byteLength + this._colors.byteLength + this._capacity * (UV.length + VERTICES_PER_PARTICLE) * 4 : 0 };
     }
 
     ////////////////////
@@ -198,6 +217,16 @@ export class MaterialPreview {
     ////////////////////
     // 検証終了時にWebGLエラーを確認する
     public get glError(): number { return this._gl.getContext().getError(); }
+
+    ////////////////////
+    // 画面が所有する監視を登録する。Threeの復元処理は維持し、文書は変更しない。
+    public observeContext(callback: (lost: boolean) => void): () => void {
+        const canvas = this._gl.domElement; // 非公開レンダラーをUIへ渡さず購読だけ公開
+        const lost = (event: Event) => { event.preventDefault(); callback(true); };
+        const restored = () => callback(false);
+        canvas.addEventListener("webglcontextlost", lost); canvas.addEventListener("webglcontextrestored", restored);
+        return () => { canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", restored); };
+    }
 
     ////////////////////
     // 製品上限とGPUテクスチャ・Renderbuffer上限の小さい値を返す。メモリ保証とは区別する。
@@ -214,7 +243,9 @@ export class MaterialPreview {
         this._backgroundTexture.dispose();
         this._geometry.dispose();
         this._gl.dispose();
+        this._gl.domElement.removeEventListener("webglcontextrestored",this.invalidateData);
         this._gl.forceContextLoss();
         this._blur.width = this._blur.height = 0;
+        this._background.width=this._background.height=0;this._samples=[];this._emitting.clear();this._dataProject=undefined;
     }
 }

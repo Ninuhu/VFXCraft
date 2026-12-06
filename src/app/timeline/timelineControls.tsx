@@ -1,3 +1,4 @@
+import { UiText, useI18n } from "../editor/i18n.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { TrackProperty, TrackValue } from "../../core/document/model.ts";
 
@@ -10,7 +11,8 @@ export const TRACK_LABELS: Record<TrackProperty, string> = {
 ////////////////////
 // 数値を確定したときだけ履歴に送る
 export function TimelineNumber({ label, value, onCommit }: { label: string; value: number; onCommit: (value: string) => void }) {
-    return <label>{label}<input aria-label={label} key={value} type="number" step="any" defaultValue={value}
+    const { t } = useI18n(); // 時刻の数値は変更せず見出しだけ翻訳する
+    return <label>{t(label)}<input aria-label={t(label)} key={value} type="number" step="any" defaultValue={value}
         onBlur={(event) => {
             const input = event.currentTarget; // 候補を送ってから表示を確定値へ戻す
             if (input.value !== String(value)) onCommit(input.value);
@@ -49,7 +51,7 @@ export function TimelineDialog({ label, children, onCancel }: { label: string; c
     }, []);
     return <dialog ref={dialog} aria-label={label} onCancel={(event) => { event.preventDefault(); onCancel(); }}>
         <h2>{label}</h2>
-        <button ref={cancel} onClick={onCancel}>キャンセル</button>
+        <button ref={cancel} onClick={onCancel}><UiText text="キャンセル" /></button>
         {children}
     </dialog>;
 }

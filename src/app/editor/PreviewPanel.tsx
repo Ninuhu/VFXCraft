@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useI18n } from "./i18n.tsx";
+import { UiText } from "./i18n.tsx";
+import { useEffect, useRef, useState } from "react";
 import { Quaternion, Vector3 } from "three";
 import { MaterialPreview } from "../../rendering/MaterialPreview.ts";
 import { attachCameraInput } from "../../rendering/cameraInput3D.ts";
@@ -9,14 +11,21 @@ import { validateBackground } from "../../core/document/validateDocument.ts";
 import type { Project } from "../../core/document/model.ts";
 import { displayedTransform, transformCommand } from "./transformEditing.ts";
 import { useEditor } from "./EditorContext.tsx";
+import { PreviewQualityMonitor } from "./previewQuality.ts";
+import { recordPerformance } from "./diagnostics.ts";
 
 export type PreviewActions = { reset(): void; frame(): void };
 
 ////////////////////
 // 描画ループはReactから独立し、同じ文書プレビューを読む。GPU・画像・入力はこの部品が解放する。
 export function PreviewPanel({ actions }: { actions: { current: PreviewActions | null } }) {
+    const uiTranslate = useI18n().t; // 静的なUI属性だけを表示言語に接続
+
     const editor = useEditor(), latest = useRef(editor); // フレームごとにReactを更新せず最新設定だけ読む
+    const [unavailable, setUnavailable] = useState(false), [attempt, setAttempt] = useState(0); // 文書を保持したまま描画だけ再試行できる
     latest.current = editor;
+    const [loadWarning,setLoadWarning]=useState(false),[temporaryLight,setTemporaryLight]=useState(false); // 警告と一時品質は文書や共通設定へ保存しない
+    const temporary=useRef(false),automatic=useRef(false); // RAFからReactの更新を待たず参照する
     const canvas = useRef<HTMLCanvasElement>(null), overlay = useRef<SVGSVGElement>(null), stats = useRef<HTMLOutputElement>(null); // 描画と補助表示
     const renderer = useRef<MaterialPreview | null>(null); // ギズモとカメラが共有する一台
     const points = useRef<{ origin: [number, number]; ends: [number, number][]; unit: number } | null>(null); // 現在の射影軸
@@ -25,20 +34,30 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
 
     useEffect(() => {
         let active: MaterialPreview; // マウントごとに所有する資源
-        try { active = new MaterialPreview(canvas.current!); } catch (error) { latest.current.report(error); return; }
+        setUnavailable(false);
+        try { active = new MaterialPreview(canvas.current!); } catch (error) { setUnavailable(true); latest.current.report(error); return; }
         renderer.current = active;
+        const quality=new PreviewQualityMonitor();let lastDrawAt=0,lastTime=-1; // 実際に描画した再生フレームの間隔
         const detach = attachCameraInput(canvas.current!, active.view, (error) => latest.current.report(error)); // ハンドル上はイベントを停止する
         const images = new Map<string, ImageBitmap>(), blobs = new Map<string, Blob>(); // デコードは文書変更時だけ
         let disposed = false, frame = 0, previous: Project | undefined, lastReport = 0, lastDrawProject: Project | undefined, lastDrawKey = "", imageRevision = 0; // 解除と統計更新の管理
         let fpsStart = performance.now(), drawnFrames = 0, measuredFps: number | null = null; // 実際に描画指示した頻度。制作FPSと区別する
+        let contextLost = false, lastStatsLanguage = ""; // GPU復元中は粒子や文書を破棄しない
+        const detachContext = active.observeContext((lost) => {
+            contextLost = lost; lastDrawKey = "";
+            latest.current.report(latest.current.language === "en" ? (lost ? "WebGL context lost. Your project is retained; waiting for browser restoration." : "WebGL context restored. Your project is retained.")
+                : (lost ? "WebGL描画を中断しました。文書は保持し、ブラウザによる復元を待ちます。" : "WebGL描画が復元されました。文書は保持しています。"));
+        });
         actions.current = { reset: () => active.view.reset(), frame: () => active.frame() };
         ////////////////////
         // カメラの射影で編集軸を同じCanvas座標へ配置する。
         function render(now: number) {
             const current = latest.current, project = current.flow.history.preview, time = current.time.current; // 一文書を読む
-            if (now - fpsStart >= 1000) {
+            if (contextLost) { frame = requestAnimationFrame(render); return; }
+            if (!current.statistics) { drawnFrames = 0; fpsStart = now; measuredFps = null; lastStatsLanguage = ""; }
+            if (current.statistics && now - fpsStart >= 1000) {
                 measuredFps = Math.round(drawnFrames * 1000 / (now - fpsStart)); drawnFrames = 0; fpsStart = now;
-                if (stats.current) { stats.current.dataset.fps = String(measuredFps); stats.current.textContent = (stats.current.textContent ?? "").split("／更新")[0] + "／更新 " + measuredFps + " FPS"; }
+                if (stats.current) { stats.current.dataset.fps = String(measuredFps); stats.current.textContent = (stats.current.textContent ?? "").replace(/\/ (?:…|[\d.]+) FPS \//u, `/ ${measuredFps} FPS /`); }
             }
             try {
                 if (previous !== project) {
@@ -56,13 +75,20 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
                 }
                 let common = DEFAULT_BACKGROUND; // 設定欠損時も描画を続行
                 try { common = resolveBackground(DEFAULT_BACKGROUND, validateBackground(JSON.parse(localStorage.getItem("vfxcraft.preview.background") ?? "{}"))); } catch { /* 既定値へ復旧 */ }
-                const drawKey = JSON.stringify([time, current.light, current.selection.active, current.space, current.interval, common, imageRevision,
+                if(!current.adaptiveQuality&&automatic.current){automatic.current=false;temporary.current=false;setTemporaryLight(false);}
+                const light=current.light||temporary.current; // 正確出力の設定やシミュレーションには触れない
+                const drawKey = JSON.stringify([time, light, current.selection.active, current.space, current.interval, common, imageRevision, current.language, current.statistics,
                     current.tool, active.view.camera.position.toArray(), active.view.camera.quaternion.toArray()]); // 静止時にGPUへ同じデータを再転送しない
                 if (lastDrawProject === project && lastDrawKey === drawKey) { frame = requestAnimationFrame(render); return; }
-                const result = active.draw(project, time, { light: current.light, images, background: common, hideBackgroundGrid: true }); // T09の編集グリッドだけを重ねる
-                drawnFrames++;
+                const result = active.draw(project, time, { light, images, background: common, hideBackgroundGrid: true, collectStats: current.statistics }); // T09の編集グリッドだけを重ねる
+                if(time!==lastTime&&lastDrawAt&&!document.hidden){const decision=quality.sample(now,now-lastDrawAt); // 粒子0でも再生中は回復を判定する
+                    if(decision==="high"){if(current.adaptiveQuality&&!current.light&&!temporary.current){automatic.current=temporary.current=true;setTemporaryLight(true);}else if(!light)setLoadWarning(true);}
+                    if(decision==="recover"&&automatic.current){automatic.current=temporary.current=false;setTemporaryLight(false);}
+                }else quality.reset();lastDrawAt=now;lastTime=time;
+                if(current.statistics)recordPerformance({count:result.count,calls:result.calls,cpuMs:result.simulationMs+result.sortMs+result.prepareMs+result.bodyMs+result.bloomMs,textures:result.textures,bufferBytes:result.bufferBytes,width:canvas.current!.width,height:canvas.current!.height});
+                if (current.statistics) drawnFrames++;
                 lastDrawProject = project; lastDrawKey = drawKey;
-                if (stats.current) {
+                if (stats.current && current.statistics) {
                     stats.current.dataset.cpuMs = String(result.simulationMs + result.sortMs + result.prepareMs + result.bodyMs + result.bloomMs);
                     stats.current.dataset.particles = String(result.count);
                 }
@@ -97,20 +123,21 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
                         circle.setAttribute("cx", String(finish[0])); circle.setAttribute("cy", String(finish[1]));
                     });
                 }
-                if (stats.current && now - lastReport > 250) {
-                    stats.current.textContent = `${project.mode.toUpperCase()}／粒子 ${result.count}／CPU ${(result.simulationMs + result.sortMs + result.prepareMs + result.bodyMs + result.bloomMs).toFixed(2)} ms／${current.light ? "軽量" : "正確"}／GL ${active.glError}／更新 ${measuredFps === null ? "計測中" : measuredFps + " FPS"}`;
-                    lastReport = now;
+                if (stats.current && current.statistics && (now - lastReport > 250 || lastStatsLanguage !== current.language)) {
+                    const en = current.language === "en", cpu = result.simulationMs + result.sortMs + result.prepareMs + result.bodyMs + result.bloomMs; // CPUの経過時間。GPU時間を推定しない
+                    stats.current.textContent = `${project.mode.toUpperCase()} / ${en ? "Particles" : "粒子"} ${result.count} / CPU ${cpu.toFixed(2)} ms / ${en ? "Simulation" : "粒子評価"} ${result.simulationMs.toFixed(2)} / ${en ? "Sort" : "ソート"} ${result.sortMs.toFixed(2)} / ${en ? "Prepare" : "準備"} ${result.prepareMs.toFixed(2)} / ${en ? "Submit" : "描画指示"} ${(result.bodyMs + result.bloomMs).toFixed(2)} ms / ${en ? "Calls" : "描画呼出"} ${result.calls} / ${canvas.current!.width}×${canvas.current!.height} / ${en ? "Layers" : "レイヤー"} ${project.layers.length} / ${light ? (en ? "Light" : "軽量") : (en ? "Accurate" : "正確")} / GL ${active.glError} / ${measuredFps === null ? "…" : measuredFps} FPS / GPU ${en ? "unmeasured" : "未計測"}`;
+                    lastReport = now; lastStatsLanguage = current.language;
                 }
             } catch (error) { latest.current.report(error); }
             frame = requestAnimationFrame(render);
         }
         frame = requestAnimationFrame(render);
         return () => {
-            disposed = true; cancelAnimationFrame(frame); detach(); actions.current = null; renderer.current = null;
+            disposed = true; cancelAnimationFrame(frame); detach(); detachContext(); actions.current = null; renderer.current = null;
             if (drag.current) { latest.current.flow.history.cancelContinuousEdit(drag.current.token); drag.current = null; }
             active.dispose(); for (const image of images.values()) image.close();
         };
-    }, [editor.flow, actions]);
+    }, [editor.flow, actions, attempt]);
 
     ////////////////////
     // ギズモは開始時の値から絶対差分を計算し、取消時に全体を戻す。
@@ -123,10 +150,15 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
         }
         drag.current = null; editor.refresh();
     }
-    return <><div className="preview-surface">
-        <canvas ref={canvas} aria-label="エフェクトプレビュー" />
-        <svg ref={overlay} className="gizmo-overlay" aria-label="Transformギズモ"><g>
-            {["X", "Y", "Z"].map((name, axis) => <g key={name} role="button" aria-label={"ギズモ " + name} tabIndex={0}
+    return <>{temporaryLight&&<p role="status">{editor.language==="en"?"Temporary light preview (project and exports unchanged)":"一時的に軽量表示中（文書・出力は変更しません）"}
+        <button onClick={()=>{automatic.current=temporary.current=false;setTemporaryLight(false);}}>{editor.language==="en"?"Return to configured quality":"設定した品質へ戻す"}</button></p>}
+        {loadWarning&&<div role="alert"><p>{editor.language==="en"?"Preview load has remained high. Light preview may improve responsiveness.":"プレビューの高負荷が続いています。軽量プレビューで操作性が改善する可能性があります。"}</p>
+            <button onClick={()=>{automatic.current=false;temporary.current=true;setTemporaryLight(true);setLoadWarning(false);}}>{editor.language==="en"?"Use light preview":"軽量表示に切替"}</button>
+            <button onClick={()=>setLoadWarning(false)}>{editor.language==="en"?"Keep current quality":"現在の品質を維持"}</button><button onClick={()=>setLoadWarning(false)}>{editor.language==="en"?"Dismiss":"通知を閉じる"}</button></div>}
+        <div className="preview-surface">
+        <canvas ref={canvas} aria-label={uiTranslate("エフェクトプレビュー")} />
+        <svg ref={overlay} className="gizmo-overlay" style={{ visibility: unavailable ? "hidden" : "visible" }} aria-label={uiTranslate("Transformギズモ")}><g>
+            {["X", "Y", "Z"].map((name, axis) => <g key={name} role="button" aria-label={(editor.language==="en"?"Gizmo ":"ギズモ ") + name} tabIndex={0}
                 stroke={["#ff747e", "#74ef9e", "#82aaff"][axis]} fill={["#ff747e", "#74ef9e", "#82aaff"][axis]}
                 onPointerDown={(event) => {
                     event.preventDefault(); event.stopPropagation();
@@ -163,6 +195,8 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
                 }} onPointerUp={() => finish(false)} onPointerCancel={() => finish(true)} onLostPointerCapture={() => finish(true)} onKeyDown={(event) => { if (event.key === "Escape") finish(true); }}>
                 <line strokeWidth={3} /><circle r={9} strokeWidth={4} />
             </g>)}
-        </g></svg>
-    </div><output ref={stats} aria-label="描画状態" /><p className="hint">視点：左ドラッグでOrbit、右ドラッグでPan、ホイールでZoom。色付きハンドルをドラッグして編集。</p></>;
+        </g></svg><output className="preview-statistics" ref={stats} aria-label={uiTranslate("描画状態")} hidden={!editor.statistics || unavailable} />
+    </div>{unavailable && <p role="alert">{editor.language === "en" ? "The preview is unavailable. Your project is retained." : "プレビューを開始できません。編集中の文書は保持しています。"}
+        <button onClick={() => setAttempt((value) => value + 1)}>{editor.language === "en" ? "Retry preview" : "プレビューを再試行"}</button></p>}
+        <p className="hint"><UiText text="視点：左ドラッグでOrbit、右ドラッグでPan、ホイールでZoom。色付きハンドルをドラッグして編集。" /></p></>;
 }
