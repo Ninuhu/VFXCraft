@@ -3,13 +3,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { requestAiProposal, AI_REQUEST_BYTES } from "./aiProvider.mjs";
+import {gzip} from "node:zlib";
+import {promisify} from "node:util";
+const compress=promisify(gzip); // 公開静的ファイルのみ。AI応答や秘密を圧縮・キャッシュしない
 
 const ROOT = path.resolve(fileURLToPath(new URL("../dist/", import.meta.url))); // 公開できるファイルをビルド成果物に限定
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 ////////////////////
 // 同一オリジンの本番配信と固定AI中継。鍵・本文・例外詳細をログやディスクへ保存しない。
-export function createProductServer({ origins, provider = requestAiProposal, now = Date.now } = {}) {
+export function createProductServer({ origins, provider = requestAiProposal, now = Date.now, staticRoot=ROOT } = {}) {
+    const root=path.resolve(staticRoot); // 起動側の依存注入だけ。HTTP入力から公開ルートを選ばせない
     const rates = new Map(); // IPごとの短時間カウンターだけをメモリに置く
     const server = http.createServer(async (request, response) => {
         response.setHeader("X-Content-Type-Options", "nosniff"); response.setHeader("Referrer-Policy", "no-referrer");
@@ -47,12 +51,15 @@ export function createProductServer({ origins, provider = requestAiProposal, now
             if (!["GET", "HEAD"].includes(request.method ?? "")) { json(405, { code: "METHOD" }); return; }
             const requested = decodeURIComponent(url.pathname), relative = requested === "/" ? "index.html" : requested.slice(1);
             if (relative.includes("\\") || relative.includes("\0") || relative.split("/").some((part) => part === ".." || part.startsWith("."))) { json(404, { code: "NOT_FOUND" }); return; }
-            const target = path.resolve(ROOT, relative); // 正規化後もdist境界を確認する
-            if (!target.startsWith(ROOT + path.sep)) { json(404, { code: "NOT_FOUND" }); return; }
+            const target = path.resolve(root, relative); // 正規化後も公開ルート境界を確認する
+            if (!target.startsWith(root + path.sep)) { json(404, { code: "NOT_FOUND" }); return; }
             const type = MIME[path.extname(target)], realTarget = await fs.realpath(target); // シンボリックリンクも公開範囲外へ抜けない
-            if (!type || !realTarget.startsWith(ROOT + path.sep)) { json(404, { code: "NOT_FOUND" }); return; }
-            const data = await fs.readFile(realTarget); // ディレクトリ一覧・プロジェクトファイル・秘密ファイルは配信しない
-            response.writeHead(200, { "Content-Type": type }); response.end(request.method === "HEAD" ? undefined : data);
+            if (!type || !realTarget.startsWith(root + path.sep)) { json(404, { code: "NOT_FOUND" }); return; }
+            let data = await fs.readFile(realTarget); // ディレクトリ一覧・プロジェクトファイル・秘密ファイルは配信しない
+            const acceptsGzip=(request.headers["accept-encoding"]??"").split(",").some(part=>part.split(";")[0].trim().toLowerCase()==="gzip"&&!/;\s*q=0(?:\.0*)?\s*(?:;|$)/i.test(part));
+            const encoded=acceptsGzip&&data.length>=1024&&/^(?:text\/|application\/json)/.test(type);
+            if(encoded)data=await compress(data); // Node組込の非同期圧縮で初回JS転送量を減らす
+            response.writeHead(200, { "Content-Type": type,"Content-Length":data.length,"Vary":"Accept-Encoding",...(encoded?{"Content-Encoding":"gzip"}:{}) }); response.end(request.method === "HEAD" ? undefined : data);
         } catch (error) {
             const codes = new Set(["AI_AUTH", "AI_RATE_LIMIT", "AI_PROVIDER", "AI_SCHEMA", "AI_RESPONSE", "AI_RESPONSE_LIMIT", "AI_REQUEST", "AI_REQUEST_LIMIT", "AI_INCOMPLETE"]); // エラーに鍵や本文を含めない
             const code = error?.name === "TimeoutError" ? "AI_TIMEOUT" : error?.name === "AbortError" ? "AI_CANCELLED" : codes.has(error?.message) ? error.message : "REQUEST_FAILED";
