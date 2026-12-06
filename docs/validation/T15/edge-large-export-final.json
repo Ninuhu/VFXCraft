@@ -1,0 +1,92 @@
+{
+  "results": [
+    {
+      "kind": "comparison",
+      "pixel": false,
+      "bloom": false,
+      "meanDelta": 0,
+      "maxDelta": 0,
+      "differentFraction": 0
+    },
+    {
+      "kind": "comparison",
+      "pixel": false,
+      "bloom": true,
+      "meanDelta": 0.0006122589111328125,
+      "maxDelta": 1,
+      "differentFraction": 0
+    },
+    {
+      "kind": "comparison",
+      "pixel": true,
+      "bloom": false,
+      "meanDelta": 0.0001373291015625,
+      "maxDelta": 1,
+      "differentFraction": 0
+    },
+    {
+      "kind": "comparison",
+      "pixel": true,
+      "bloom": true,
+      "meanDelta": 0.000640869140625,
+      "maxDelta": 1,
+      "differentFraction": 0
+    },
+    {
+      "kind": "large",
+      "size": 4096,
+      "bloom": false,
+      "width": 4096,
+      "height": 4096,
+      "bytes": 77181,
+      "elapsedMs": 614.2000000476837,
+      "opaque": 72,
+      "transparent": 16312,
+      "heap": 18559574
+    },
+    {
+      "kind": "large",
+      "size": 4096,
+      "bloom": true,
+      "width": 4096,
+      "height": 4096,
+      "bytes": 432408,
+      "elapsedMs": 853.8999999761581,
+      "opaque": 209,
+      "transparent": 16175,
+      "heap": 18756271
+    },
+    {
+      "kind": "large",
+      "size": 8192,
+      "bloom": false,
+      "width": 8192,
+      "height": 8192,
+      "bytes": 300526,
+      "elapsedMs": 1673.5,
+      "opaque": 72,
+      "transparent": 16312,
+      "heap": 18806431
+    },
+    {
+      "kind": "large",
+      "size": 8192,
+      "bloom": true,
+      "width": 8192,
+      "height": 8192,
+      "bytes": 1305853,
+      "elapsedMs": 3474.7000000476837,
+      "opaque": 124,
+      "transparent": 16260,
+      "heap": 19020103
+    }
+  ],
+  "cancelled": true,
+  "maxPulseGap": 66.29999995231628,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+  "workers": {
+    "created": 9,
+    "peak": 1,
+    "remaining": 0
+  }
+}
