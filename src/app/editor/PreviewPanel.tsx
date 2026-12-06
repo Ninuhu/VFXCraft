@@ -81,7 +81,7 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
                     current.tool, active.view.camera.position.toArray(), active.view.camera.quaternion.toArray()]); // 静止時にGPUへ同じデータを再転送しない
                 if (lastDrawProject === project && lastDrawKey === drawKey) { frame = requestAnimationFrame(render); return; }
                 const result = active.draw(project, time, { light, images, background: common, hideBackgroundGrid: true, collectStats: current.statistics }); // T09の編集グリッドだけを重ねる
-                if(time!==lastTime&&lastDrawAt&&result.count>0&&!document.hidden){const decision=quality.sample(now,now-lastDrawAt);
+                if(time!==lastTime&&lastDrawAt&&!document.hidden){const decision=quality.sample(now,now-lastDrawAt); // 粒子0でも再生中は回復を判定する
                     if(decision==="high"){if(current.adaptiveQuality&&!current.light&&!temporary.current){automatic.current=temporary.current=true;setTemporaryLight(true);}else if(!light)setLoadWarning(true);}
                     if(decision==="recover"&&automatic.current){automatic.current=temporary.current=false;setTemporaryLight(false);}
                 }else quality.reset();lastDrawAt=now;lastTime=time;
