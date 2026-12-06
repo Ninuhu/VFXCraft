@@ -12,6 +12,7 @@ export type EditorContextValue = {
     autoKey: boolean; space: "world" | "parent"; snap: boolean; interval: number;
     tool: "select" | "move" | "rotate" | "scale"; light: boolean;
     language: Language; statistics: boolean;
+    adaptiveQuality:boolean;
     shortcuts: Shortcuts; tip: (action: ShortcutAction, description: string) => string;
     confirm: (title: string, choices: readonly string[]) => Promise<number>;
 };

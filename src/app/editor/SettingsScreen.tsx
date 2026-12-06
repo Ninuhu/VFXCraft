@@ -9,6 +9,7 @@ import { RecoverySettingsPanel } from "./RecoverySettingsPanel.tsx";
 import { readCommonBackground, type SettingsBundle } from "./settingsBundle.ts";
 import type { RecoveryEntry } from "./recovery.ts";
 import { BackgroundControls } from "./BackgroundControls.tsx";
+import { DiagnosticsPanel } from "./DiagnosticsPanel.tsx";
 
 ////////////////////
 // 共通設定をプロジェクトのUndo・保存形式から独立して編集する。
@@ -67,6 +68,6 @@ export function SettingsScreen({ shortcuts, layout, setShortcuts, setLayout, con
                 }}>{t(capture === action ? "キーを入力…" : "登録")}</button>
                 <button aria-label={t(ACTION_LABELS[action]) + (productSettings.language === "en" ? " Unassign key" : "の割当解除")} onClick={() => setShortcuts({ ...shortcuts, [action]: [] })}><UiText text="解除" /></button>
             </td></tr>)}
-        </tbody></table>
+        </tbody></table><DiagnosticsPanel light={productSettings.lightPreview}/>
     </section></div></>;
 }

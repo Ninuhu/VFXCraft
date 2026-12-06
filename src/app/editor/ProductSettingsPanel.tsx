@@ -32,6 +32,7 @@ export function ProductSettingsPanel({ settings, change, confirm, report, getBun
         <p>{en ? "Turning autosave off does not delete recovery data. Recovery is browser storage, not a permanent backup. Save a .vcr file explicitly." : "自動保存をOFFにしても復元データは削除しません。ブラウザ内の復元データは恒久的なバックアップではありません。.vcrにも明示的に保存してください。"}</p>
         <label><input type="checkbox" checked={settings.statistics} onChange={(event) => update({ statistics: event.target.checked })} />{en ? "Preview statistics" : "プレビュー統計"}</label>
         <label><input type="checkbox" checked={settings.lightPreview} onChange={(event) => update({ lightPreview: event.target.checked })} />{en ? "Light preview (does not change project or final output)" : "軽量プレビュー（プロジェクト・最終出力は変更しない）"}</label>
+        <label><input type="checkbox" checked={settings.adaptiveQuality} onChange={event=>update({adaptiveQuality:event.target.checked})}/>{en?"Adaptive preview quality (default off)":"プレビュー品質の自動調整（初期OFF）"}</label>
         <div id="data-preferences"><h3>{en ? "Settings data" : "設定データ管理"}</h3>
         <button onClick={() => { try { setJson(exportSettingsBundle(getBundle())); } catch (error) { report(error); } }}>{en ? "Show settings JSON" : "設定JSONを表示"}</button>
         <button onClick={() => { try {

@@ -1,3 +1,4 @@
+import { APP_VERSION } from "./productInfo.ts";
 import { UiText } from "./i18n.tsx";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { Mode } from "../../core/document/model.ts";
@@ -67,7 +68,7 @@ export function EditorApp() {
     const recoveryWarnings = useRef(new Map<string, { count: number; at: number }>()); // 同じ超過を繰り返し通知しない
     const [recoveryWarning, setRecoveryWarning] = useState<{ count: number; limit: number } | null>(null); // 通知は文書や復元候補を変更しない
     const t = (text: string) => translateUi(text, productSettings.language); // 静的なUI文言だけを翻訳
-    const [flow, setFlow] = useState(() => new ProjectFileFlow(newEditorProject("2d", "empty", "新しいエフェクト"), REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0")); // 単一プロジェクト
+    const [flow, setFlow] = useState(() => new ProjectFileFlow(newEditorProject("2d", "empty", "新しいエフェクト"), REVIEW_VCR_LIMITS, verifyBrowserImage, APP_VERSION)); // 単一プロジェクト
     const [hasProject, setHasProject] = useState(false), [screen, setScreen] = useState<Screen>("home"); // 初期画面は未作成
     const [selection, setSelection] = useState<LayerSelection>(EMPTY_SELECTION); // 選択は保存しない
     const [layout, setLayout] = useState(() => parseLayout(stored("vfxcraft.editor.layout"))); // 利用者共通の配置
@@ -86,7 +87,7 @@ export function EditorApp() {
     const [download, setDownload] = useState(!canOverwrite), [busy, setBusy] = useState(false); // ファイル操作の排他
     const [message, setMessage] = useState(""), [prompt, setPrompt] = useState<Prompt | null>(null); // 失敗理由と安全な確認
     const [noticeDetails, setNoticeDetails] = useState<{ message: string; details: string; localized: { ja: string; en: string } } | null>(null); // コピー内容は安全なコードだけ
-    const [mode, setMode] = useState<Mode>("2d"), [template, setTemplate] = useState<ProjectTemplate>("basic"), [name, setName] = useState("新しいエフェクト"); // 新規作成フォーム
+    const [mode, setMode] = useState<Mode>("2d"), [template, setTemplate] = useState<ProjectTemplate>("basic"), [name, setName] = useState(productSettings.language === "en" ? "New effect" : "新しいエフェクト"); // 新規作成フォーム
     const [candidates, setCandidates] = useState<RecoveryEntry[]>([]); // 選択するまで展開しない復元候補
     const [autosaveState, setAutosaveState] = useState<AutosaveState>("waiting"); // 明示保存と区別する状態
     const autosave = useRef<AutosaveController | null>(null), fileBusy = useRef(false); // 同一イベント内の二重操作も排他
@@ -188,7 +189,7 @@ export function EditorApp() {
     async function restoreCandidate(entry: RecoveryEntry) {
         const data = await readRecovery(entry, verifyBrowserImage); // 破損検証を破棄確認より先に行う
         if (!await mayReplace()) return;
-        const next = new ProjectFileFlow(data.project, REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0"); // 復元は明示保存済みとみなさない
+        const next = new ProjectFileFlow(data.project, REVIEW_VCR_LIMITS, verifyBrowserImage, APP_VERSION); // 復元は明示保存済みとみなさない
         for (const [id, image] of data.images) next.rememberImage(id, image);
         replace(next);
     }
@@ -290,7 +291,7 @@ export function EditorApp() {
     }
     const tip = (id: ShortcutAction, description: string) => t(ACTION_LABELS[id]) + ": " + t(description) + (shortcuts[id].length ? " (" + shortcuts[id].join(" / ") + ")" : " (—)"); // 表示は現在の割当
     const context: EditorContextValue = { flow, time, selection, setSelection, refresh, execute, report, autoKey, space, snap, interval: intervals[project.mode], tool, light, shortcuts, tip, confirm,
-        language: productSettings.language, statistics: productSettings.statistics };
+        language: productSettings.language, statistics: productSettings.statistics, adaptiveQuality:productSettings.adaptiveQuality };
     const active = project.layers.find((item) => item.id === selection.active); // 名前変更の対象
 
     return <LanguageContext value={productSettings.language}><EditorContext value={context}><div className={"vfx-app " + (screen === "editor" ? "is-editor" : "")} tabIndex={-1} onKeyDown={(event) => {
@@ -357,7 +358,7 @@ export function EditorApp() {
                 <fieldset><legend><UiText text="1 プロジェクトの種類" /></legend>{(["2d", "3d"] as const).map((item) => <button key={item} aria-pressed={mode === item} className={mode === item ? "active mode-card" : "mode-card"} onClick={() => setMode(item)}>{item.toUpperCase()}<UiText text="エフェクト" /></button>)}</fieldset>
                 <fieldset><legend><UiText text="2 作成方法" /></legend>{([ ["empty", "空のプロジェクト"], ["basic", "基本パーティクル入り"], ["sample", "サンプルプロジェクト"] ] as const).map(([id, label]) => <label key={id}><input type="radio" name="template" value={id} checked={template === id} onChange={() => setTemplate(id)} />{t(label)}</label>)}</fieldset>
                 <p><UiText text="初期長さ4秒／制作60FPS。編集後にタイムラインで変更できます。2Dキャンバス640×360。" /></p>
-                <button className="primary" disabled={busy || !name.trim()} onClick={() => void run(async () => { const next = newEditorProject(mode, template, name); if (await mayReplace()) replace(new ProjectFileFlow(next, REVIEW_VCR_LIMITS, verifyBrowserImage, "0.0.0")); })}><UiText text="作成する" /></button>
+                <button className="primary" disabled={busy || !name.trim()} onClick={() => void run(async () => { const next = newEditorProject(mode, template, name); if (await mayReplace()) replace(new ProjectFileFlow(next, REVIEW_VCR_LIMITS, verifyBrowserImage, APP_VERSION)); })}><UiText text="作成する" /></button>
                 <button onClick={() => setScreen(hasProject ? "editor" : "home")}><UiText text="キャンセル" /></button>
             </section><aside><Suspense fallback={<p><UiText text="見本を読み込み中…" /></p>}><TemplatePreview mode={mode} template={template} /></Suspense><h2><UiText text="プロジェクトの設定内容" /></h2><p>{name}</p><p>{mode.toUpperCase()}／{template}</p><p><UiText text="モード変換・2D/3D混在は行いません。" /></p></aside></div></>}
             {screen === "settings" && <SettingsScreen shortcuts={shortcuts} layout={layout} setShortcuts={setShortcuts} setLayout={setLayout} confirm={confirm} report={report} productSettings={productSettings} setProductSettings={setProductSettings} intervals={intervals} setIntervals={setIntervals} restore={(entry) => run(() => restoreCandidate(entry))}

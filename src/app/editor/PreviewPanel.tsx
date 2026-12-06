@@ -11,6 +11,8 @@ import { validateBackground } from "../../core/document/validateDocument.ts";
 import type { Project } from "../../core/document/model.ts";
 import { displayedTransform, transformCommand } from "./transformEditing.ts";
 import { useEditor } from "./EditorContext.tsx";
+import { PreviewQualityMonitor } from "./previewQuality.ts";
+import { recordPerformance } from "./diagnostics.ts";
 
 export type PreviewActions = { reset(): void; frame(): void };
 
@@ -22,6 +24,8 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
     const editor = useEditor(), latest = useRef(editor); // フレームごとにReactを更新せず最新設定だけ読む
     const [unavailable, setUnavailable] = useState(false), [attempt, setAttempt] = useState(0); // 文書を保持したまま描画だけ再試行できる
     latest.current = editor;
+    const [loadWarning,setLoadWarning]=useState(false),[temporaryLight,setTemporaryLight]=useState(false); // 警告と一時品質は文書や共通設定へ保存しない
+    const temporary=useRef(false),automatic=useRef(false); // RAFからReactの更新を待たず参照する
     const canvas = useRef<HTMLCanvasElement>(null), overlay = useRef<SVGSVGElement>(null), stats = useRef<HTMLOutputElement>(null); // 描画と補助表示
     const renderer = useRef<MaterialPreview | null>(null); // ギズモとカメラが共有する一台
     const points = useRef<{ origin: [number, number]; ends: [number, number][]; unit: number } | null>(null); // 現在の射影軸
@@ -33,6 +37,7 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
         setUnavailable(false);
         try { active = new MaterialPreview(canvas.current!); } catch (error) { setUnavailable(true); latest.current.report(error); return; }
         renderer.current = active;
+        const quality=new PreviewQualityMonitor();let lastDrawAt=0,lastTime=-1; // 実際に描画した再生フレームの間隔
         const detach = attachCameraInput(canvas.current!, active.view, (error) => latest.current.report(error)); // ハンドル上はイベントを停止する
         const images = new Map<string, ImageBitmap>(), blobs = new Map<string, Blob>(); // デコードは文書変更時だけ
         let disposed = false, frame = 0, previous: Project | undefined, lastReport = 0, lastDrawProject: Project | undefined, lastDrawKey = "", imageRevision = 0; // 解除と統計更新の管理
@@ -70,10 +75,17 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
                 }
                 let common = DEFAULT_BACKGROUND; // 設定欠損時も描画を続行
                 try { common = resolveBackground(DEFAULT_BACKGROUND, validateBackground(JSON.parse(localStorage.getItem("vfxcraft.preview.background") ?? "{}"))); } catch { /* 既定値へ復旧 */ }
-                const drawKey = JSON.stringify([time, current.light, current.selection.active, current.space, current.interval, common, imageRevision, current.language, current.statistics,
+                if(!current.adaptiveQuality&&automatic.current){automatic.current=false;temporary.current=false;setTemporaryLight(false);}
+                const light=current.light||temporary.current; // 正確出力の設定やシミュレーションには触れない
+                const drawKey = JSON.stringify([time, light, current.selection.active, current.space, current.interval, common, imageRevision, current.language, current.statistics,
                     current.tool, active.view.camera.position.toArray(), active.view.camera.quaternion.toArray()]); // 静止時にGPUへ同じデータを再転送しない
                 if (lastDrawProject === project && lastDrawKey === drawKey) { frame = requestAnimationFrame(render); return; }
-                const result = active.draw(project, time, { light: current.light, images, background: common, hideBackgroundGrid: true, collectStats: current.statistics }); // T09の編集グリッドだけを重ねる
+                const result = active.draw(project, time, { light, images, background: common, hideBackgroundGrid: true, collectStats: current.statistics }); // T09の編集グリッドだけを重ねる
+                if(time!==lastTime&&lastDrawAt&&result.count>0&&!document.hidden){const decision=quality.sample(now,now-lastDrawAt);
+                    if(decision==="high"){if(current.adaptiveQuality&&!current.light&&!temporary.current){automatic.current=temporary.current=true;setTemporaryLight(true);}else if(!light)setLoadWarning(true);}
+                    if(decision==="recover"&&automatic.current){automatic.current=temporary.current=false;setTemporaryLight(false);}
+                }else quality.reset();lastDrawAt=now;lastTime=time;
+                if(current.statistics)recordPerformance({count:result.count,calls:result.calls,cpuMs:result.simulationMs+result.sortMs+result.prepareMs+result.bodyMs+result.bloomMs,textures:result.textures,bufferBytes:result.bufferBytes,width:canvas.current!.width,height:canvas.current!.height});
                 if (current.statistics) drawnFrames++;
                 lastDrawProject = project; lastDrawKey = drawKey;
                 if (stats.current && current.statistics) {
@@ -113,7 +125,7 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
                 }
                 if (stats.current && current.statistics && (now - lastReport > 250 || lastStatsLanguage !== current.language)) {
                     const en = current.language === "en", cpu = result.simulationMs + result.sortMs + result.prepareMs + result.bodyMs + result.bloomMs; // CPUの経過時間。GPU時間を推定しない
-                    stats.current.textContent = `${project.mode.toUpperCase()} / ${en ? "Particles" : "粒子"} ${result.count} / CPU ${cpu.toFixed(2)} ms / ${en ? "Simulation" : "粒子評価"} ${result.simulationMs.toFixed(2)} / ${en ? "Sort" : "ソート"} ${result.sortMs.toFixed(2)} / ${en ? "Prepare" : "準備"} ${result.prepareMs.toFixed(2)} / ${en ? "Submit" : "描画指示"} ${(result.bodyMs + result.bloomMs).toFixed(2)} ms / ${en ? "Calls" : "描画呼出"} ${result.calls} / ${canvas.current!.width}×${canvas.current!.height} / ${en ? "Layers" : "レイヤー"} ${project.layers.length} / ${current.light ? (en ? "Light" : "軽量") : (en ? "Accurate" : "正確")} / GL ${active.glError} / ${measuredFps === null ? "…" : measuredFps} FPS / GPU ${en ? "unmeasured" : "未計測"}`;
+                    stats.current.textContent = `${project.mode.toUpperCase()} / ${en ? "Particles" : "粒子"} ${result.count} / CPU ${cpu.toFixed(2)} ms / ${en ? "Simulation" : "粒子評価"} ${result.simulationMs.toFixed(2)} / ${en ? "Sort" : "ソート"} ${result.sortMs.toFixed(2)} / ${en ? "Prepare" : "準備"} ${result.prepareMs.toFixed(2)} / ${en ? "Submit" : "描画指示"} ${(result.bodyMs + result.bloomMs).toFixed(2)} ms / ${en ? "Calls" : "描画呼出"} ${result.calls} / ${canvas.current!.width}×${canvas.current!.height} / ${en ? "Layers" : "レイヤー"} ${project.layers.length} / ${light ? (en ? "Light" : "軽量") : (en ? "Accurate" : "正確")} / GL ${active.glError} / ${measuredFps === null ? "…" : measuredFps} FPS / GPU ${en ? "unmeasured" : "未計測"}`;
                     lastReport = now; lastStatsLanguage = current.language;
                 }
             } catch (error) { latest.current.report(error); }
@@ -138,10 +150,15 @@ export function PreviewPanel({ actions }: { actions: { current: PreviewActions |
         }
         drag.current = null; editor.refresh();
     }
-    return <><div className="preview-surface">
+    return <>{temporaryLight&&<p role="status">{editor.language==="en"?"Temporary light preview (project and exports unchanged)":"一時的に軽量表示中（文書・出力は変更しません）"}
+        <button onClick={()=>{automatic.current=temporary.current=false;setTemporaryLight(false);}}>{editor.language==="en"?"Return to configured quality":"設定した品質へ戻す"}</button></p>}
+        {loadWarning&&<div role="alert"><p>{editor.language==="en"?"Preview load has remained high. Light preview may improve responsiveness.":"プレビューの高負荷が続いています。軽量プレビューで操作性が改善する可能性があります。"}</p>
+            <button onClick={()=>{automatic.current=false;temporary.current=true;setTemporaryLight(true);setLoadWarning(false);}}>{editor.language==="en"?"Use light preview":"軽量表示に切替"}</button>
+            <button onClick={()=>setLoadWarning(false)}>{editor.language==="en"?"Keep current quality":"現在の品質を維持"}</button><button onClick={()=>setLoadWarning(false)}>{editor.language==="en"?"Dismiss":"通知を閉じる"}</button></div>}
+        <div className="preview-surface">
         <canvas ref={canvas} aria-label={uiTranslate("エフェクトプレビュー")} />
         <svg ref={overlay} className="gizmo-overlay" style={{ visibility: unavailable ? "hidden" : "visible" }} aria-label={uiTranslate("Transformギズモ")}><g>
-            {["X", "Y", "Z"].map((name, axis) => <g key={name} role="button" aria-label={"ギズモ " + name} tabIndex={0}
+            {["X", "Y", "Z"].map((name, axis) => <g key={name} role="button" aria-label={(editor.language==="en"?"Gizmo ":"ギズモ ") + name} tabIndex={0}
                 stroke={["#ff747e", "#74ef9e", "#82aaff"][axis]} fill={["#ff747e", "#74ef9e", "#82aaff"][axis]}
                 onPointerDown={(event) => {
                     event.preventDefault(); event.stopPropagation();

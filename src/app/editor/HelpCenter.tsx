@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {APP_VERSION} from "./productInfo.ts";
 import { useI18n } from "./i18n.tsx";
 import { ACTION_LABELS, type Shortcuts, type ShortcutAction } from "./shortcuts.ts";
 
@@ -37,6 +38,7 @@ export function HelpCenter({ shortcuts, startGuide, completeGuide }: { shortcuts
         {step !== null && <section aria-label={t("初心者ガイド")}><h2>{t("初心者ガイド")} {step + 1} / {GUIDE.length}</h2><p>{GUIDE[step]?.[en ? 1 : 0]}</p>
             <button disabled={step === 0} onClick={() => setStep(step - 1)}>{t("前へ")}</button><button onClick={() => { if (step + 1 === GUIDE.length) { setStep(null); completeGuide(); } else setStep(step + 1); }}>{step + 1 === GUIDE.length ? t("ガイドを終了") : t("次へ")}</button>
             <button onClick={() => { setStep(null); completeGuide(); }}>{t("ガイドを終了")}</button></section>}
+        <p>VFXCraft {APP_VERSION} — {en?"candidate build":"候補ビルド"}</p>
         <label>{t("ヘルプを検索")}<input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {!topics.length && <p>{t("検索結果はありません。")}</p>}{topics.map((topic) => <section key={topic[1]}><h2>{topic[en ? 1 : 0]}</h2><p>{topic[en ? 3 : 2]}</p></section>)}
         <section><h2>{t("現在のショートカット")}</h2><table><tbody>{(Object.keys(shortcuts) as ShortcutAction[]).map((id) => <tr key={id}><th>{t(ACTION_LABELS[id])}</th><td>{shortcuts[id].join(" / ") || "—"}</td></tr>)}</tbody></table></section>

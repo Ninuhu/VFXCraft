@@ -1,3 +1,4 @@
+import { APP_VERSION } from "./productInfo.ts";
 import type { ProjectFileFlow } from "../projectFiles/projectFileFlow.ts";
 import { readVcr, REVIEW_VCR_LIMITS, writeVcr, type VerifyImage } from "../../core/persistence/vcrArchive.ts";
 
@@ -27,7 +28,7 @@ export async function recoverySnapshot(flow: ProjectFileFlow, verify: VerifyImag
     }
     return { id: SESSION_ID + ":" + currentSequence, projectId: project.id, mode: project.mode,
         sessionId: SESSION_ID, sequence: currentSequence, name: project.name, savedAt,
-        archive: await writeVcr({ project, images }, REVIEW_VCR_LIMITS, verify, "0.0.0") };
+        archive: await writeVcr({ project, images }, REVIEW_VCR_LIMITS, verify, APP_VERSION) };
 }
 
 ////////////////////
