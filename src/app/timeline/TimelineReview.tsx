@@ -362,7 +362,7 @@ export function TimelineReview({ session, embedded = false, sharedTime, onChange
             <button onClick={() => { if (scroll.current && playhead.current) scroll.current.scrollLeft +=
                 playhead.current.getBoundingClientRect().left - scroll.current.getBoundingClientRect().left - scroll.current.clientWidth / 2; }}><UiText text="再生位置へスクロール" /></button>
         </fieldset>
-        {outsideCount > 0 && <p role="note"><UiText text="制作尺の範囲外に" />{outsideCount}<UiText text="個のキーがあります。編集欄から選択できます。" /></p>}
+        {outsideCount > 0 && <p role="note">{uiTranslate("制作尺の範囲外に")} {outsideCount} {uiTranslate("個のキーがあります。編集欄から選択できます。")}</p>}
         <div className="timeline-scroll" ref={scroll} aria-label={uiTranslate("時間軸スクロール")}>
             <div className="timeline-grid" style={{ width: (zoom * 100) + "%" }}>
                 <div className="timeline-ruler" onPointerDown={(event) => {

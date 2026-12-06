@@ -29,7 +29,7 @@ export function GradientEditor({ name, gradient, material, field }: { name: stri
     return <details><summary>{uiTranslate(name)} <UiText text="グラデーション" /></summary>
         <div className="gradient-bar" ref={bar} style={{ background: "linear-gradient(to right," + stops.join(",") + ")" }}>
             {(["colors", "alphas"] as const).flatMap((type) => gradient[type].map((stop, index) => <button key={type + index}
-                aria-label={name + (type === "colors" ? " 色" : " Alpha") + "制御点 " + (index + 1)}
+                aria-label={editor.language==="en"?`${uiTranslate(name)} ${type==="colors"?"color":"Alpha"} stop ${index+1}`:name + (type === "colors" ? " 色" : " Alpha") + "制御点 " + (index + 1)}
                 aria-pressed={selected === type + index} title={uiTranslate("ドラッグで位置変更。Escapeで取消。正確な位置は下の入力欄で編集。")}
                 style={{ left: stop.offset * 100 + "%", top: type === "colors" ? -10 : 20 }} className="gradient-handle"
                 onPointerDown={(event) => {

@@ -66,7 +66,7 @@ export function GradientControls({ name, gradient, onChange, renderColor }: {
                 if (event.currentTarget.value !== colorHex(stop.value)) onChange({ ...gradient,
                     colors: replace(gradient.colors, index, { ...stop, value: fromHex(event.currentTarget.value) }) });
             }} /></label>}
-            <button onClick={() => onChange({ ...gradient, colors: gradient.colors.filter((_, position) => position !== index) })}><UiText text="色" />{index + 1}<UiText text="を削除" /></button>
+            <button onClick={() => onChange({ ...gradient, colors: gradient.colors.filter((_, position) => position !== index) })}>{t("色")} {index + 1} {t("を削除")}</button>
         </div>)}
         <button disabled={gradient.colors.length >= 64} onClick={() => onChange({ ...gradient,
             colors: [...gradient.colors, { offset: nextOffset(gradient.colors), value: [1, 1, 1] }] })}><UiText text="色を追加" /></button>
@@ -75,7 +75,7 @@ export function GradientControls({ name, gradient, onChange, renderColor }: {
                 onChange({ ...gradient, alphas: replace(gradient.alphas, index, { ...stop, offset }) })} />
             <NumberField label={name + " 透明度 " + (index + 1)} value={stop.value} onCommit={(value) =>
                 onChange({ ...gradient, alphas: replace(gradient.alphas, index, { ...stop, value }) })} />
-            <button onClick={() => onChange({ ...gradient, alphas: gradient.alphas.filter((_, position) => position !== index) })}><UiText text="透明度" />{index + 1}<UiText text="を削除" /></button>
+            <button onClick={() => onChange({ ...gradient, alphas: gradient.alphas.filter((_, position) => position !== index) })}>{t("透明度")} {index + 1} {t("を削除")}</button>
         </div>)}
         <button disabled={gradient.alphas.length >= 64} onClick={() => onChange({ ...gradient,
             alphas: [...gradient.alphas, { offset: nextOffset(gradient.alphas), value: 1 }] })}><UiText text="透明度を追加" /></button>
