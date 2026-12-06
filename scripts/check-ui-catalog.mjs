@@ -15,5 +15,8 @@ for (const root of ["src/app/editor", "src/app/assets", "src/app/presets", "src/
         }
     }
 }
+// 出力進捗はJSXへ動的に渡すため、生成元の固定ステージ名も確認する。
+const exportSource=await fs.readFile("src/app/export/exportJob.ts","utf8");
+for(const match of exportSource.matchAll(/\breport\("([^"]+)"/gu)){checked++;if(!Object.hasOwn(ENGLISH,match[1]))missing.add(match[1]);}
 process.stdout.write(JSON.stringify({ checked, missing: [...missing] }, null, 2) + "\n");
 if (missing.size) process.exitCode = 1;

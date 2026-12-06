@@ -38,3 +38,14 @@ test("T15 本番ホームはThreeを遅延読込し、エディタ初期化時�
     await fs.writeFile(info.outputPath("load-performance.json"),JSON.stringify({home,editorMs,initialThree:home.scripts.some(script=>script.file?.startsWith("three.module"))},null,2));
     expect(home.scripts.some(script=>script.file?.startsWith("three.module"))).toBe(false);
 });
+
+test("T14 英語の素材取込結果と出力進捗は利用者の日本語ファイル名を保持する",async({page})=>{
+    await page.goto("/");await page.getByRole("button",{name:"+ Create a project",exact:true}).click();await page.getByRole("button",{name:"Create",exact:true}).click();await expect(page.getByLabel("Effect preview",{exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"⌂ Home",exact:true}).click();await page.getByRole("navigation").getByRole("button",{name:"Assets",exact:true}).click();
+    const bytes=await page.evaluate(async()=>{const canvas=document.createElement("canvas");canvas.width=canvas.height=4;canvas.getContext("2d")!.fillRect(0,0,4,4);const blob=await new Promise<Blob>(resolve=>canvas.toBlob(value=>resolve(value!),"image/png"));return [...new Uint8Array(await blob.arrayBuffer())];});
+    await page.getByLabel("Import images",{exact:true}).setInputFiles([{name:"利用者 asset.png",mimeType:"image/png",buffer:Buffer.from(bytes)},{name:"broken.png",mimeType:"image/png",buffer:Buffer.from("invalid")}]);
+    const results=page.getByLabel("Asset import result",{exact:true});await expect(results).toContainText("Imported");await expect(results).toContainText("Failed");await expect(results).toContainText("利用者 asset.png");
+    expect((await results.innerText()).replaceAll("利用者 asset.png","")).not.toMatch(/[\u3040-\u30ff\u3400-\u9fff]/u);
+    await page.getByRole("navigation").getByRole("button",{name:"Export",exact:true}).click();await page.getByRole("button",{name:"Start export",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Download completed file",exact:true})).toBeVisible();await expect(page.locator(".app-screen p[role=status]")).toContainText("Complete");
+});
