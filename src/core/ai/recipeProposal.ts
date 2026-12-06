@@ -4,6 +4,22 @@ import { validateProject } from "../document/validateDocument.ts";
 import { applyEditCommand, type EditCommand } from "../editing/command.ts";
 import { DEFAULT_APPEARANCE } from "../materials/materialEvaluation.ts";
 import { AI_RESPONSE_BYTES, aiRecipeSchema, assertAiSchema } from "./recipeSchema.ts";
+import { tracksFor } from "../document/animation.ts";
+
+const MAX_AI_PARTICLES=200000; // 描画器と同じ安全上限。合成先も保守的に検証する
+////////////////////
+// 適用後の文書を全レイヤーで合算する。発生率/寿命のキーの最大値から同時生存数の上界を求める。
+function verifyCombinedBudget(project:Project):void {
+    const emitters=new Map(project.emitters.map(item=>[item.id.toLowerCase(),item]));let count=0; // 粒子配列は生成しない
+    for(const layer of project.layers){if(layer.content.kind!=="emitter")continue;const emitter=emitters.get(layer.content.emitterId.toLowerCase());if(!emitter)throw new Error("AI_REFERENCE");
+        const duration=Math.max(0,Math.min(layer.emissionEndUs??project.durationUs,project.durationUs)-layer.startUs);if(duration===0)continue;
+        if(emitter.emission.kind==="burst")count+=emitter.emission.count;
+        else{const tracks=tracksFor(project,layer.id),rate=tracks?.get("rate")?.keys.reduce((maximum,key)=>Math.max(maximum,key.value as number),emitter.emission.ratePerSecond)??emitter.emission.ratePerSecond;
+            const lifetime=tracks?.get("lifetimeUs")?.keys.reduce((maximum,key)=>Math.max(maximum,key.value as number),emitter.lifetimeUs)??emitter.lifetimeUs;
+            count+=Math.ceil(rate*Math.min(duration,lifetime)/1e6)+1;}
+        if(!Number.isFinite(count)||count>MAX_AI_PARTICLES)throw new Error("AI_PARTICLE_LIMIT");
+    }
+}
 
 type RecipeLayer = { name: string; parentIndex: number | null; position: number[]; rotation: number | number[]; size: number[];
     startUs: number; endUs: number; emission: "continuous" | "burst"; amount: number; lifetimeUs: number; speed: number;
@@ -28,7 +44,7 @@ export function parseAiProposal(text: string, mode: Mode): AiProposal {
             || value.emission === "burst" && !Number.isSafeInteger(value.amount) || value.keys.some((key) => key.offsetUs + value.startUs > recipe.durationUs)) throw new Error("AI_INVALID_LAYER");
         const maximumRate = Math.max(value.amount, ...value.keys.filter((key) => key.property === "rate" && typeof key.value === "number").map((key) => key.value as number)); // キーによる負荷増加も含める
         estimatedParticles += value.emission === "burst" ? value.amount : Math.ceil(maximumRate * (value.endUs - value.startUs) / 1e6) + 1;
-        if (estimatedParticles > 200000) throw new Error("AI_PARTICLE_LIMIT");
+        if (estimatedParticles > MAX_AI_PARTICLES) throw new Error("AI_PARTICLE_LIMIT");
         project = applyEditCommand(project, { kind: "hierarchy.add", parentId: value.parentIndex === null ? null : project.layers[value.parentIndex]!.id });
         const layer = project.layers[index]!, emitter = project.emitters.find((item) => layer.content.kind === "emitter" && item.id === layer.content.emitterId)!; // アプリが発行した参照
         const tracks = new Map<string, RecipeLayer["keys"]>(); // ES2022の範囲でキーを対象別にまとめる
@@ -62,6 +78,6 @@ export function aiProposalCommand(current: Project, proposal: AiProposal, replac
     const preset: Preset = { id: crypto.randomUUID(), name: "AI proposal", schemaVersion: proposal.project.schemaVersion,
         template, requiredAssetIds: template.assets.map((asset) => asset.id) }; // 新しい外部画像参照は生成しない
     const command: EditCommand = { kind: "preset.apply", preset, ...(replaceLayerId ? { replaceLayerId, preserveReplacementTransform: false } : {}) }; // 一回のUndo単位
-    applyEditCommand(current, command); // 承認画面を開く前に適用可能性を確認する
+    verifyCombinedBudget(applyEditCommand(current, command)); // 元文書を変更せず、追加/置換後も安全上限を確認する
     return command;
 }

@@ -7,6 +7,7 @@ import { ProjectFileFlow } from "../src/app/projectFiles/projectFileFlow.ts";
 import { REVIEW_VCR_LIMITS } from "../src/core/persistence/vcrArchive.ts";
 
 import { recipe } from "./fixtures/aiRecipe.mjs";
+import {validateProject} from "../src/core/document/validateDocument.ts";
 for (const mode of ["2d", "3d"]) test(`T14 AI ${mode} 候補は独立文書・新規IDで生成し、一回のUndo/Redoに統合`, () => {
     const result = parseAiProposal(JSON.stringify(recipe(mode)), mode), other = parseAiProposal(JSON.stringify(recipe(mode)), mode);
     assert.notEqual(result.project.layers[0].id, other.project.layers[0].id);
@@ -33,6 +34,13 @@ test("T14 AI ロック中の置換拒否は文書を保持する", () => {
     const before = flow.history.snapshot;
     assert.throws(() => aiProposalCommand(before.project, parseAiProposal(JSON.stringify(recipe()), "2d"), layerId));
     assert.equal(flow.history.snapshot, before);
+});
+test("T15 AIは既存文書との合算負荷も検証し、拒否時に履歴を増やさない",()=>{
+    const base=newEditorProject("2d","basic","budget"),project=validateProject({...base,emitters:base.emitters.map(item=>({...item,emission:{kind:"burst",count:150000}}))});
+    const response=recipe();response.layers[0].emission="burst";response.layers[0].amount=100000;const proposal=parseAiProposal(JSON.stringify(response),"2d");
+    const flow=new ProjectFileFlow(project,REVIEW_VCR_LIMITS,async()=>{},"test"),before=flow.history.snapshot;
+    assert.throws(()=>aiProposalCommand(before.project,proposal),/AI_PARTICLE_LIMIT/);assert.equal(flow.history.snapshot,before);assert.equal(flow.history.canUndo,false);
+    assert.doesNotThrow(()=>aiProposalCommand(before.project,proposal,before.project.layers[0].id));
 });
 test("T14 AI 固定公式URL・Structured Outputs・保存禁止をモック通信で確認し、鍵を結果へ含めない", async () => {
     const secret = "fixture-key-not-a-real-api-key";

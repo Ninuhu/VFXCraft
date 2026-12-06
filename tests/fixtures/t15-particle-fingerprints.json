@@ -1,0 +1,122 @@
+[
+  {
+    "mode": "2d",
+    "space": "local",
+    "requested": 1000,
+    "fingerprint": "920ef3beea171203d6b24729f5a5a5eaab2903e664c48c0a81a7f76de61d5a29"
+  },
+  {
+    "mode": "2d",
+    "space": "local",
+    "requested": 5000,
+    "fingerprint": "e0e0eca5be469227e101ad94df44d45333b6b1932856298975e655528e7bb99c"
+  },
+  {
+    "mode": "2d",
+    "space": "local",
+    "requested": 10000,
+    "fingerprint": "5f4df593ec1eed7b4c7e41161ae3f7eca91165e7dc55ab33a29dca618539ae3a"
+  },
+  {
+    "mode": "2d",
+    "space": "local",
+    "requested": 20000,
+    "fingerprint": "0a8e34482a8b90272a0df05e187f7f14167d42f7f19f724a774266fe7b9532e4"
+  },
+  {
+    "mode": "2d",
+    "space": "local",
+    "requested": 50000,
+    "fingerprint": "f973d83e5a2782ec5894c65f9d080913da225d49d10bce5c3735a65cf5fdb9a9"
+  },
+  {
+    "mode": "2d",
+    "space": "world",
+    "requested": 1000,
+    "fingerprint": "920ef3beea171203d6b24729f5a5a5eaab2903e664c48c0a81a7f76de61d5a29"
+  },
+  {
+    "mode": "2d",
+    "space": "world",
+    "requested": 5000,
+    "fingerprint": "e0e0eca5be469227e101ad94df44d45333b6b1932856298975e655528e7bb99c"
+  },
+  {
+    "mode": "2d",
+    "space": "world",
+    "requested": 10000,
+    "fingerprint": "5f4df593ec1eed7b4c7e41161ae3f7eca91165e7dc55ab33a29dca618539ae3a"
+  },
+  {
+    "mode": "2d",
+    "space": "world",
+    "requested": 20000,
+    "fingerprint": "0a8e34482a8b90272a0df05e187f7f14167d42f7f19f724a774266fe7b9532e4"
+  },
+  {
+    "mode": "2d",
+    "space": "world",
+    "requested": 50000,
+    "fingerprint": "f973d83e5a2782ec5894c65f9d080913da225d49d10bce5c3735a65cf5fdb9a9"
+  },
+  {
+    "mode": "3d",
+    "space": "local",
+    "requested": 1000,
+    "fingerprint": "ced2f48276b9386c11f44c559f6b9fd9d2ed04815922abcdc11c76a0c6b27c79"
+  },
+  {
+    "mode": "3d",
+    "space": "local",
+    "requested": 5000,
+    "fingerprint": "32217e04c52360b5b1251d640eba1fd8078a522740309d0f7f9df32c2edf5248"
+  },
+  {
+    "mode": "3d",
+    "space": "local",
+    "requested": 10000,
+    "fingerprint": "536033b8326620432d7b828fede88722744ce6d66c87f58c9b9f532851f7c73b"
+  },
+  {
+    "mode": "3d",
+    "space": "local",
+    "requested": 20000,
+    "fingerprint": "2108cdc3fe952fe6063e1a9b29aba133473de4edd05973decb7649647a1532b9"
+  },
+  {
+    "mode": "3d",
+    "space": "local",
+    "requested": 50000,
+    "fingerprint": "dd8e9c3d795ef7df625cf6d103630231c216ec36d1324e14a92cfbc2b97018ed"
+  },
+  {
+    "mode": "3d",
+    "space": "world",
+    "requested": 1000,
+    "fingerprint": "ced2f48276b9386c11f44c559f6b9fd9d2ed04815922abcdc11c76a0c6b27c79"
+  },
+  {
+    "mode": "3d",
+    "space": "world",
+    "requested": 5000,
+    "fingerprint": "32217e04c52360b5b1251d640eba1fd8078a522740309d0f7f9df32c2edf5248"
+  },
+  {
+    "mode": "3d",
+    "space": "world",
+    "requested": 10000,
+    "fingerprint": "536033b8326620432d7b828fede88722744ce6d66c87f58c9b9f532851f7c73b"
+  },
+  {
+    "mode": "3d",
+    "space": "world",
+    "requested": 20000,
+    "fingerprint": "2108cdc3fe952fe6063e1a9b29aba133473de4edd05973decb7649647a1532b9"
+  },
+  {
+    "mode": "3d",
+    "space": "world",
+    "requested": 50000,
+    "fingerprint": "dd8e9c3d795ef7df625cf6d103630231c216ec36d1324e14a92cfbc2b97018ed"
+  }
+]

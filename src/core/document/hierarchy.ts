@@ -1,5 +1,6 @@
 import type { Layer, LayerValues, LinearRgb, Mode, Project, Quaternion, Vec3 } from "./model.ts";
 import { layerValuesAt } from "./animation.ts";
+import { tracksFor } from "./animation.ts";
 import { isNonNegativeSafeInteger } from "./time.ts";
 import { normalizeQuaternion } from "./rotation.ts";
 
@@ -9,6 +10,21 @@ export const IDENTITY_MATRIX: Matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0
 const DECOMPOSITION_TOLERANCE = 1e-8; // 直交性と再構築誤差の許容範囲
 const indices = new WeakMap<Project, { layers: Map<string, Layer>; children: Map<string | null, Layer[]> }>(); // 不変文書の参照索引
 const frames = new WeakMap<Project, { time: number; states: Map<string, HierarchyState> }>(); // 直近時刻だけを保持し長時間再生で増えない
+const staticStates = new WeakMap<Project, Map<string, HierarchyState>>(); // 不変の祖先経路は時刻によらず一度だけ計算する
+const staticPaths = new WeakMap<Project, Map<string, boolean>>(); // 文書破棄で解放され、時刻数では増えない
+
+////////////////////
+// 表示・TRS・色・Alphaの全祖先にキーがない経路だけを静的と判断する。開始前/後のキーを省略しない。
+function isStaticPath(project:Project,id:string):boolean {
+    let memo=staticPaths.get(project);if(!memo){memo=new Map();staticPaths.set(project,memo);}
+    if(memo.has(id))return memo.get(id)!;
+    const index=hierarchyIndex(project),chain:string[]=[],seen=new Set<string>();let current:string|null=id,value=true;
+    while(current!==null){if(memo.has(current)){value=memo.get(current)!;break;}if(seen.has(current))throw new RangeError("階層が循環しています。");seen.add(current);
+        const layer=index.layers.get(current);if(!layer)throw new RangeError("レイヤー参照が存在しません。");
+        chain.push(current);const tracks=tracksFor(project,current);
+        if(["position","rotation","size","color","opacity"].some(property=>tracks?.has(property as "position"))){value=false;break;}current=layer.parentId?.toLowerCase()??null;}
+    for(const item of chain)memo.set(item,value);return value;
+}
 
 ////////////////////
 // 同じ親の子を描画順とIDで安定化し、深い階層は再帰せず扱う
@@ -156,6 +172,9 @@ export function decomposeTransform(matrix: Matrix, mode: Mode): Pick<LayerValues
 // 指定ノードまでの必要な親だけを反復評価し、同時刻の結果を共有する
 export function hierarchyAt(project: Project, layerId: string, timeUs: number): HierarchyState {
     if (!isNonNegativeSafeInteger(timeUs)) throw new RangeError("評価時刻が不正です。");
+    const key=layerId.toLowerCase(); // 不変文書ごとにノード数以内で保持する
+    let stable=staticStates.get(project);if(!stable){stable=new Map();staticStates.set(project,stable);}
+    const cached=stable.get(key);if(cached)return cached;
     let frame = frames.get(project);
     if (!frame || frame.time !== timeUs) { frame = { time: timeUs, states: new Map() }; frames.set(project, frame); }
     const id = layerId.toLowerCase(), index = hierarchyIndex(project);
@@ -177,7 +196,7 @@ export function hierarchyAt(project: Project, layerId: string, timeUs: number): 
             opacity: parent.opacity * values.opacity, visible: parent.visible && layer.isVisible, locked: parent.locked || layer.isLocked };
         frame.states.set(layer.id.toLowerCase(), parent);
     }
-    return frame.states.get(id)!;
+    const result=frame.states.get(id)!;if(isStaticPath(project,id))stable.set(id,result);return result;
 }
 
 ////////////////////
