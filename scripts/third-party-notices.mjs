@@ -22,6 +22,6 @@ for (const entry of await fs.readdir("node_modules/.pnpm", { withFileTypes:true 
     }
 }
 const sorted=[...packages.values()].toSorted((a,b)=>(a.name+"@"+a.version).localeCompare(b.name+"@"+b.version));
-const text="# Third-party notices\n\nVFXCraftの公開配布ライセンスは未設定です。この資料はインストール済み依存の通知であり、アプリ自身の配布許諾ではありません。開発依存・任意プラットフォーム依存も含みます。公開配布時には実際の同梱物と照合してください。プリセットはリポジトリ内で作成した手続き的設定で、外部画像は収録していません。\n\n"+sorted.map(pkg=>`## ${pkg.name}@${pkg.version}\n\nLicense metadata: ${JSON.stringify(pkg.license)}\n\n`+ (pkg.notices.length?pkg.notices.map(n=>`### ${n.name}\n\n\`\`\`text\n${n.text.trim()}\n\`\`\`\n`).join("\n"):"Package rootに通知本文が見つかりません。公開配布前に要確認。\n")).join("\n");
+const text="# Third-party notices\n\nVFXCraftの公開配布ライセンスは未設定です。この資料はインストール済み依存の通知であり、アプリ自身の配布許諾ではありません。開発依存・任意プラットフォーム依存も含みます。公開配布時には実際の同梱物と照合してください。プリセットはリポジトリ内で作成した手続き的設定で、外部画像は収録していません。\n\n"+sorted.map(pkg=>`## ${pkg.name}@${pkg.version}\n\nLicense metadata: ${JSON.stringify(pkg.license)}\n\n`+ (pkg.notices.length?pkg.notices.map(n=>`### ${n.name}\n\n\`\`\`text\n${n.text.replace(/\r\n/g,"\n").split("\n").map(line=>line.trimEnd()).join("\n").trim()}\n\`\`\`\n`).join("\n"):"Package rootに通知本文が見つかりません。公開配布前に要確認。\n")).join("\n");
 await fs.writeFile("docs/THIRD_PARTY_NOTICES.md",text,"utf8");
 console.log(JSON.stringify({packages:sorted.length,missing:sorted.filter(p=>!p.notices.length).map(p=>p.name+"@"+p.version)},null,2));
